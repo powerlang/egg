@@ -619,6 +619,42 @@ LauncherTestsModule >> storesVersion: anObject [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> readsFrames [
+	<callback: slong ()>
+	^self answerFromFrame
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerFromFrame [
+	| method |
+	method := self callerMethod.
+	method selector == #answerFromFrame ifFalse: [^0].
+	^self callerReceiver == self ifTrue: [42] ifFalse: [1]
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerMethod [
+	^ProcessLMRStack new codeAt: self _framePointer _asPointer
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerReceiver [
+	^ProcessLMRStack new receiverAt: self _framePointer _asPointer
+]
+
+{ #category : #entries }
+LauncherTestsModule >> runsPrimitiveFailureCode [
+	<callback: slong ()>
+	^self failingPrimitive: 40
+]
+
+{ #category : #private }
+LauncherTestsModule >> failingPrimitive: anInteger [
+	<primitive: LauncherTestsMissing>
+	^anInteger + 2
+]
+
+{ #category : #entries }
 LauncherTestsModule >> callsC [
 	| ffi libc memory found |
 	<callback: slong ()>

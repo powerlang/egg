@@ -697,3 +697,19 @@ TEST_CASE("a nativized callback answers integers beyond SmallInteger", "[run]")
     launcher.relocate();
     REQUIRE(launcher.run("large") == 0x4000000000000000);
 }
+
+TEST_CASE("a method reads the frame of its caller", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("readsFrames") == 42);
+}
+
+TEST_CASE("a method runs its code when its primitive fails", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("runsPrimitiveFailureCode") == 42);
+}
