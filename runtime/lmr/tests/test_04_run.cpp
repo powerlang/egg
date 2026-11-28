@@ -611,6 +611,32 @@ TEST_CASE("a young object stored into an old one survives young collections", "[
     REQUIRE(launcher.run("keepsYoungStores") == 42);
 }
 
+TEST_CASE("values a method keeps across collections survive them", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsSpillsAcrossCollections") == 30);
+}
+
+TEST_CASE("values a method with blocks keeps across collections survive them", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsSpillsBesideEnvironment") == 14);
+}
+
+TEST_CASE("a method keeps more values across a send than registers hold", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsManySpills") == 210);
+}
+
 TEST_CASE("symbols stay identical across bound and loaded segments", "[run]")
 {
     std::filesystem::copy_file(lmr_test::segPath("Examples.HelloWorld.ems"), "launcher-tests-segment.ems",

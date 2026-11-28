@@ -980,6 +980,83 @@ LauncherTestsModule >> keepFresh [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> keepsSpillsAcrossCollections [
+	| first |
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	first := self holdsAcrossCollections.
+	Memory current collectYoung.
+	^first + self holdsAcrossCollections
+]
+
+{ #category : #private }
+LauncherTestsModule >> holdsAcrossCollections [
+	| first second third fourth fifth |
+	first := Array with: 1.
+	Memory current collectYoung.
+	second := Array with: 2.
+	third := Array with: 3.
+	Memory current collectYoung.
+	fourth := Array with: 4.
+	fifth := Array with: 5.
+	Memory current collectYoung.
+	^first first + second first + third first + fourth first + fifth first
+]
+
+{ #category : #entries }
+LauncherTestsModule >> keepsSpillsBesideEnvironment [
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	^self holdsBesideClosure
+]
+
+{ #category : #private }
+LauncherTestsModule >> holdsBesideClosure [
+	| first second block |
+	first := Array with: 1.
+	block := [first first + 10].
+	second := Array with: 2.
+	Memory current collectYoung.
+	^first first + second first + (self valueOf: block)
+]
+
+{ #category : #entries }
+LauncherTestsModule >> keepsManySpills [
+	<callback: slong ()>
+	^self sumsManyFrom: 1
+]
+
+{ #category : #private }
+LauncherTestsModule >> sumsManyFrom: anInteger [
+	"the yourself sends keep all twenty values alive across a send"
+	| one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty |
+	one := anInteger yourself.
+	two := one + 1.
+	three := two + 1.
+	four := three + 1.
+	five := four + 1.
+	six := five + 1.
+	seven := six + 1.
+	eight := seven + 1.
+	nine := eight + 1.
+	ten := nine + 1.
+	eleven := ten + 1.
+	twelve := eleven + 1.
+	thirteen := twelve + 1.
+	fourteen := thirteen + 1.
+	fifteen := fourteen + 1.
+	sixteen := fifteen + 1.
+	seventeen := sixteen + 1.
+	eighteen := seventeen + 1.
+	nineteen := eighteen + 1.
+	twenty := nineteen + 1.
+	one yourself.
+	^one + two + three + four + five + six + seven + eight + nine + ten + eleven + twelve + thirteen + fourteen + fifteen + sixteen + seventeen + eighteen + nineteen + twenty
+]
+
+{ #category : #entries }
 LauncherTestsModule >> keepsSymbolIdentity [
 	| module |
 	<callback: slong ()>
