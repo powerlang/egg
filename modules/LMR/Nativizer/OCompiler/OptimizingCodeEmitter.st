@@ -839,6 +839,12 @@ OptimizingCodeEmitter >> initializeAssemblers [
 		yourself
 ]
 
+{ #category : #private }
+OptimizingCodeEmitter >> initializeSlotsOf: anActivationContext [
+	"we use max because backtraces read as many slots as the method has temporaries, even if it spills fewer"
+	(anActivationContext spills max: method tempCount) timesRepeat: [assembler pushNil]
+]
+
 { #category : #unclassified }
 OptimizingCodeEmitter >> jumpWasAssembledInComparison: aConditionalJump [
 	| prev |
@@ -952,10 +958,11 @@ OptimizingCodeEmitter >> visitLoadImplicit: instruction [
 		frame := instruction prev.
 		^frame hasFrame ifTrue: [
 			assembler
-				reserveStackSlots: frame temporaries + 2;
+				reserveStackSlots: 2;
 				storeRinFPindex: 0;
 				storeMinFPindex: -1.
-			frame keepsEnvironment ifTrue: [assembler storeEinFPindex: -2].
+			frame keepsEnvironment ifTrue: [assembler pushE].
+			self initializeSlotsOf: frame.
 			self savesPreviousSelf ifTrue: [assembler push: assembler regS]]]
 ]
 

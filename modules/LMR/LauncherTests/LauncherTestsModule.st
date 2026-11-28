@@ -1057,6 +1057,35 @@ LauncherTestsModule >> sumsManyFrom: anInteger [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> leavesDnuUnhandledInHelper [
+	"nest: leaves stale words where the frame of failsWith: goes"
+	<callback: slong ()>
+	Kernel host startUp.
+	self nest: 20.
+	^self failsWith: 3
+]
+
+{ #category : #private }
+LauncherTestsModule >> failsWith: anInteger [
+	"the yourself sends keep the temporaries in spill slots"
+	| first second third fourth fifth |
+	first := anInteger * 2.
+	self zork.
+	second := first + 1.
+	third := first + 2.
+	fourth := first + 3.
+	fifth := first + 4.
+	self yourself; yourself.
+	^first + second + third + fourth + fifth
+]
+
+{ #category : #private }
+LauncherTestsModule >> nest: anInteger [
+	anInteger = 0 ifTrue: [^0].
+	^(self nest: anInteger - 1) + 1
+]
+
+{ #category : #entries }
 LauncherTestsModule >> keepsSymbolIdentity [
 	| module |
 	<callback: slong ()>

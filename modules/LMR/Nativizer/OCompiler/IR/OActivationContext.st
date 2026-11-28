@@ -75,6 +75,11 @@ OActivationContext >> savesPreviousSelf [
 ]
 
 { #category : #accessing }
+OActivationContext >> spills [
+	^temporaries + 2 - self fixedSlots
+]
+
+{ #category : #accessing }
 OActivationContext >> temporaries [
 	^temporaries
 ]
