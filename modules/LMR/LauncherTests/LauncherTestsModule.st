@@ -459,6 +459,53 @@ LauncherTestsModule >> escapeWith: anInteger [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> returnsThroughNestedBlocks [
+	<callback: slong ()>
+	^self sumAfterEscapeWith: 3
+]
+
+{ #category : #testing }
+LauncherTestsModule >> sumAfterEscapeWith: anInteger [
+	| base |
+	base := anInteger + 1.
+	^(self nestedEscapeWith: anInteger) + base + (self valueOf: [anInteger])
+]
+
+{ #category : #testing }
+LauncherTestsModule >> nestedEscapeWith: anInteger [
+	#(1 2 3) do: [:each | self valueOf: [each = 2 ifTrue: [^anInteger * each]]].
+	^0
+]
+
+{ #category : #entries }
+LauncherTestsModule >> ensuresReturns [
+	| count |
+	<callback: slong ()>
+	count := 0.
+	^(self oneEnsuring: [count := count + 10]) + count
+]
+
+{ #category : #testing }
+LauncherTestsModule >> oneEnsuring: aBlock [
+	[self valueOf: [^1]] ensure: aBlock.
+	^0
+]
+
+{ #category : #entries }
+LauncherTestsModule >> curtailsReturns [
+	| count |
+	<callback: slong ()>
+	count := 0.
+	^(self twoCurtailing: [count := count + 10]) + count
+]
+
+{ #category : #testing }
+LauncherTestsModule >> twoCurtailing: aBlock [
+	[^2] ifCurtailed: aBlock.
+	^0
+]
+
+{ #category : #entries }
 LauncherTestsModule >> sendsToSuper [
 	<callback: slong ()>
 	^self importsSizes

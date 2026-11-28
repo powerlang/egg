@@ -216,6 +216,9 @@ TEST_CASE("helpers with loops, closures and super sends run natively", "[run]")
         {"answersIfNil", 35},
         {"capturesInClosures", 1208},
         {"returnsThroughFrames", 15},
+        {"returnsThroughNestedBlocks", 13},
+        {"ensuresReturns", 11},
+        {"curtailsReturns", 12},
         {"sendsToSuper", 60},
         {"rereadsSlots", 5},
         {"answersFromBranches", 23}};
