@@ -1320,9 +1320,8 @@ Object* Evaluator::primitiveSMIGreaterThan() {
 
 Object* Evaluator::primitiveSMIHighBit() {
     auto number = this->_context->self()->asSmallInteger()->asNative();
-    int highbit = number == 0 ? 0 : static_cast<int>(log2(number)) + 1;
-
-    return newIntObject(highbit);
+    auto highbit = sizeof(intptr_t) * 8 - std::countl_zero((uintptr_t)number);
+    return newIntObject((intptr_t)highbit);
 }
 
 Object* Evaluator::primitiveSMIIntDiv() {
@@ -1372,10 +1371,8 @@ Object* Evaluator::primitiveSMIPlus() {
 
 Object* Evaluator::primitiveSMISize() {
     auto number = this->_context->self()->asSmallInteger()->asNative();
-
-    auto size = number < 0 ? 1 : (static_cast<int>(log2(number)) >> 3) + 1;
-    
-    return newIntObject(size);
+    auto size = number == 0 ? 1 : sizeof(intptr_t) - (std::countl_zero((uintptr_t)number) >> 3);
+    return newIntObject((intptr_t)size);
 }
 
 Object* Evaluator::primitiveSMITimes() {

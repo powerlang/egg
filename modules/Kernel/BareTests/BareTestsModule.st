@@ -325,6 +325,20 @@ BareTestsModule >> test183FloatTimesTwoPower [
 ]
 
 { #category : #tests }
+BareTestsModule >> test184FallbackFromSmallIntegerMinimum [
+	| minimum |
+	minimum := -4611686018427387904.
+	^minimum sizeInBytes = 8
+		and: [(minimum - 1) printString = '-4611686018427387905']
+]
+
+{ #category : #tests }
+BareTestsModule >> test185BitShiftLeftBelowPowerOfTwo [
+	^16rFFFFFFFFFFFFF0 highBit = 56
+		and: [(16rFFFFFFFFFFFFF0 bitShift: 8) = 16rFFFFFFFFFFFFF000]
+]
+
+{ #category : #tests }
 BareTestsModule >> test181FallbackToLargePositiveInteger [
 	| result |
 	result := 1.
@@ -511,6 +525,7 @@ BareTestsModule >> main: anArray [
 		test172NegativeIntegerPrintString
 		test180FallbackToLargeNegativeInteger test181FallbackToLargePositiveInteger
 		test182BitShiftRightFullWidth test183FloatTimesTwoPower
+		test184FallbackFromSmallIntegerMinimum test185BitShiftLeftBelowPowerOfTwo
 		test200BitAndSmallIntegers test201BitAndSmallIntWithLargeInt
 		test202BitAndLargeIntWithSmallInt
 		test210BitOrSmallIntegers test211BitOrSmallIntWithLargeInt
