@@ -13,7 +13,8 @@ Class {
 		'inlinedMethods',
 		'abi',
 		'environment',
-		'checkedSelectors'
+		'checkedSelectors',
+		'inference'
 	],
 	#category : #OCompiler
 }
@@ -147,13 +148,14 @@ OptimizingNativizer >> fragmentInstructions [
 	binder := OptimizingInstructionFragmenter new abi: abi.
 	binder
 		checkedSelectors: checkedSelectors;
+		inference: inference;
 		fragmentArgumentsIn: firstBlock with: method;
 		fragmentInstructionsFrom: firstBlock
 ]
 
 { #category : #unclassified }
 OptimizingNativizer >> inferTypes [
-	OptimizingTypeInference new method: method; inferFrom: firstBlock
+	inference inferFrom: firstBlock
 ]
 
 { #category : #unclassified }
@@ -204,7 +206,8 @@ OptimizingNativizer >> messageLinker: aMessageLinker [
 { #category : #unclassified }
 OptimizingNativizer >> method: aCompiledMethod [
 	method := aCompiledMethod.
-	firstBlock := self irFor: aCompiledMethod
+	firstBlock := self irFor: aCompiledMethod.
+	inference := OptimizingTypeInference new method: aCompiledMethod
 ]
 
 { #category : #unclassified }
@@ -219,6 +222,7 @@ OptimizingNativizer >> nativize [
 		decompose;
 		inferTypes;
 		fragmentInstructions;
+		inferTypes;
 		simplifyCFG;
 		removeRedundantCode;
 		simplifyCFG;
@@ -246,7 +250,8 @@ OptimizingNativizer >> removeRedundantCode [
 OptimizingNativizer >> removeUnusedOperations [
 	firstBlock asReversePostOrderInstructionsCollection reverseDo: [:instruction |
 		(instruction isUsed not and: [
-			instruction producesSmallInteger
+			(instruction producesSmallInteger
+				and: [instruction isConstant or: [instruction isPrimitiveOperation]])
 				or: [instruction isUnaryOperation and: [#(#copy #copyResult) includes: instruction name]]])
 			ifTrue: [instruction dissolve]]
 ]

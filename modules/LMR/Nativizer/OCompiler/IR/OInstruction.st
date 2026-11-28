@@ -436,7 +436,7 @@ OInstruction >> printOn: aStream [
 
 { #category : #unclassified }
 OInstruction >> producesSmallInteger [
-	^false
+	^type isSmallInteger
 ]
 
 { #category : #unclassified }

@@ -55,11 +55,6 @@ OLoadConstant >> printStringUsing: names [
 ]
 
 { #category : #unclassified }
-OLoadConstant >> producesSmallInteger [
-	^constant isSmallInteger
-]
-
-{ #category : #unclassified }
 OLoadConstant >> usesResultOf: anInstruction [
 	^false
 ]
@@ -71,6 +66,7 @@ OLoadConstant >> value [
 
 { #category : #unclassified }
 OLoadConstant >> value: value [
-	constant := value
+	constant := value.
+	type := OType of: value
 ]
 

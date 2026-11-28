@@ -12,7 +12,8 @@ Class {
 		'firstBlock',
 		'abi',
 		'checkedSelectors',
-		'checks'
+		'checks',
+		'inference'
 	],
 	#category : #OCompiler
 }
@@ -164,6 +165,7 @@ OptimizingInstructionFragmenter >> fragmentInstructionsFrom: aBasicBlock [
 	self firstBlock: aBasicBlock.
 	aBasicBlock
 		reversePostOrderDo: [:block | self fragmentInstructionsOf: block].
+	inference inferFrom: aBasicBlock.
 	checks do: [:send | self fragmentChecked: send]
 ]
 
@@ -324,6 +326,11 @@ OptimizingInstructionFragmenter >> hasFastPath: aMessageSend [
 	(#(< <= = != >= > bitAnd: bitOr:) includes: aMessageSend selector) ifTrue: [^true].
 	^(self overflows: aMessageSend selector)
 		and: [aMessageSend operands anySatisfy: [:operand | operand isConstant not]]
+]
+
+{ #category : #accessing }
+OptimizingInstructionFragmenter >> inference: anOptimizingTypeInference [
+	inference := anOptimizingTypeInference
 ]
 
 { #category : #unclassified }
