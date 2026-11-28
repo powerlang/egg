@@ -121,6 +121,11 @@ OInstruction >> beforeInsertAll: anInstruction [
 ]
 
 { #category : #testing }
+OInstruction >> canHaveSideEffects [
+	^true
+]
+
+{ #category : #testing }
 OInstruction >> checksOverflow [
 	^false
 ]

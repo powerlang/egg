@@ -42,6 +42,11 @@ OBinaryOperation >> atOperand: operandName put: instruction [
 ]
 
 { #category : #testing }
+OBinaryOperation >> canHaveSideEffects [
+	^#(_basicFlags: _largeSize: _smallSize: _transferControlTo:) includes: name
+]
+
+{ #category : #testing }
 OBinaryOperation >> checksOverflow [
 	^(#(+ - *) includes: name)
 		and: [next isConditionalJump and: [next variable == self]]

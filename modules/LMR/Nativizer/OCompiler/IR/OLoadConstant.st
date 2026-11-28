@@ -27,6 +27,11 @@ OLoadConstant >> basicPrintString [
 	^'[load cst ' , constant printString , ']'
 ]
 
+{ #category : #testing }
+OLoadConstant >> canHaveSideEffects [
+	^false
+]
+
 { #category : #unclassified }
 OLoadConstant >> isConstant [
 	^true

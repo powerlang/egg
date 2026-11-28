@@ -22,7 +22,7 @@ TestsModule >> imports [
 
 { #category : #main }
 TestsModule >> main: anArray [
-	{OTypeTest. OTypeInferenceTest} do: [:test | | result |
+	{ORemoveUnusedTest. OTypeTest. OTypeInferenceTest} do: [:test | | result |
 		result := test buildTestSuite run.
 		Kernel log: test name , ': ' , result printString , String cr]
 ]

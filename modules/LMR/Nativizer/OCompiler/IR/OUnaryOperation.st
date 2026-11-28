@@ -49,6 +49,11 @@ OUnaryOperation >> basicPrintString [
 			ifFalse: [receiver printString]) , ' ' , name , ']'
 ]
 
+{ #category : #testing }
+OUnaryOperation >> canHaveSideEffects [
+	^name == #push or: [name == #pop]
+]
+
 { #category : #unclassified }
 OUnaryOperation >> isUnaryOperation [
 	^true

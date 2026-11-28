@@ -249,10 +249,7 @@ OptimizingNativizer >> removeRedundantCode [
 { #category : #unclassified }
 OptimizingNativizer >> removeUnusedOperations [
 	firstBlock asReversePostOrderInstructionsCollection reverseDo: [:instruction |
-		(instruction isUsed not and: [
-			(instruction producesSmallInteger
-				and: [instruction isConstant or: [instruction isPrimitiveOperation]])
-				or: [instruction isUnaryOperation and: [#(#copy #copyResult) includes: instruction name]]])
+		(instruction isUsed not and: [instruction canHaveSideEffects not])
 			ifTrue: [instruction dissolve]]
 ]
 
