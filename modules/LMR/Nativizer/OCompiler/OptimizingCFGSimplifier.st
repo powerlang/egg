@@ -45,7 +45,6 @@ OptimizingCFGSimplifier >> hoistBranchIn: succ to: pred [
 		variable: condition
 		target: branch target
 		implicitTarget: branch implicitTarget.
-	condition addUse: new at: #variable.
 	jump dissolveReplacingWith: new.
 	branch passArgumentsTo: new.
 	new successorsDo: [:target | self link: pred to: target]

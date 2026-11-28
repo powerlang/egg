@@ -206,7 +206,6 @@ skipping: skipped
 if: compare [
 	| jump |
 	jump := jumpType variable: compare target: target implicitTarget: skipped.
-	compare addUse: jump at: #variable.
 	self lastInstruction afterInsert: jump
 ]
 

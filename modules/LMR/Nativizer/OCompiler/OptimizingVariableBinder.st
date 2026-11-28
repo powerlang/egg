@@ -66,13 +66,11 @@ OptimizingVariableBinder >> resolve: aReadVariable asDynamic: binding [
 	instVarIndex > 0 ifTrue: [
 		receiver := self definitionOf: #self.
 		load := OBinaryConstantOperation left: receiver right: instVarIndex name: #_basicAt:.
-		receiver addUse: load at: #left.
 		^aReadVariable dissolveReplacingWith: load].
 	assoc := self associationFor: name.
 	assoc ifNotNil: [
 		global := OLoadConstant valued: assoc.
 		read := OBinaryConstantOperation left: global right: self associationValueIndex name: #_basicAt:.
-		global addUse: read at: #left.
 		^aReadVariable beforeInsert: global; dissolveReplacingWith: read].
 	^self resolve: aReadVariable asBindSite: name
 ]
@@ -317,7 +315,6 @@ OptimizingVariableBinder >> resolve: aReadVariable asAssociationValue: binding [
 		ifFalse: [
 			global := OLoadConstant valued: binding association.
 			read := OBinaryConstantOperation left: global right: self associationValueIndex name: #_basicAt:.
-			global addUse: read at: #left.
 			aReadVariable beforeInsert: global; dissolveReplacingWith: read]
 ]
 
@@ -344,7 +341,6 @@ OptimizingVariableBinder >> resolve: aReadVariable asInstanceVar: binding [
 		left: receiver
 		right: index
 		name: #_basicAt:.
-	receiver addUse: load at: #left.
 	aReadVariable dissolveReplacingWith: load
 ]
 
@@ -405,8 +401,6 @@ OptimizingVariableBinder >> store: aWriteVariable into: anInstruction at: anInte
 		left: anInteger
 		right: aWriteVariable source
 		name: #_basicAt:put:.
-	anInstruction addUse: write at: #receiver.
-	aWriteVariable source addUse: write at: #right.
 	aWriteVariable
 		replaceAllUsesWith: aWriteVariable source;
 		dissolveReplacingWith: write.

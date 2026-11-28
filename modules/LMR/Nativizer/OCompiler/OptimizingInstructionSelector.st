@@ -74,19 +74,19 @@ OptimizingInstructionSelector >> initializeMessages [
 
 { #category : #unclassified }
 OptimizingInstructionSelector >> insertCopyResultAfter: anInstruction [
+	"replacing all uses also redirects the copy's own receiver"
 	| copy |
 	copy := OUnaryOperation receiver: anInstruction name: #copyResult.
 	anInstruction
 		afterInsert: copy;
-		replaceAllUsesWith: copy;
-		addUse: copy at: #receiver
+		replaceAllUsesWith: copy.
+	copy replaceOperand: #receiver with: anInstruction
 ]
 
 { #category : #unclassified }
 OptimizingInstructionSelector >> insertPush: anInstruction before: instruction [
 	| push tile |
 	push := OUnaryOperation receiver: anInstruction name: #push.
-	anInstruction addUse: push at: #receiver.
 	instruction beforeInsert: push.
 	tile := self newTile: push.
 	self tile: push as: tile beUsed.
@@ -271,8 +271,7 @@ OptimizingInstructionSelector >> tile: instruction as: tile [
 OptimizingInstructionSelector >> tile: instruction receiver: receiver [
 	| receivertile new tile |
 	receivertile := (self tileOf: receiver) beUsed.
-	new := OUnaryOperation new receiver: receiver; name: instruction selector.
-	receiver addUse: new at: #receiver.
+	new := OUnaryOperation receiver: receiver name: instruction selector.
 	instruction beforeInsert: new.
 	tile := self newTile: new.
 	self
@@ -295,9 +294,6 @@ right: right [
 		left: left
 		right: right
 		name: instruction selector.
-	receiver addUse: new at: #receiver.
-	left addUse: new at: #left.
-	right addUse: new at: #right.
 	instruction beforeInsert: new.
 	tile := self newTile: new.
 	self
@@ -315,8 +311,6 @@ OptimizingInstructionSelector >> tile: instruction using: left to: right [
 		left: left
 		right: right
 		name: instruction selector.
-	left addUse: new at: #left.
-	right addUse: new at: #right.
 	instruction beforeInsert: new.
 	tile := self newTile: new.
 	self
@@ -333,7 +327,6 @@ OptimizingInstructionSelector >> tile: instruction using: left toConstant: value
 		left: left
 		right: value
 		name: instruction selector.
-	left addUse: new at: #left.
 	instruction beforeInsert: new.
 	tile := self newTile: new.
 	self
@@ -399,7 +392,6 @@ OptimizingInstructionSelector >> visitLoadImplicit: instruction [
 				left: instruction source
 				right: instruction name
 				name: #_basicAt:.
-			instruction source addUse: new at: #left.
 			instruction beforeInsert: new; replaceAllUsesWith: new; dissolve.
 			tile := self newTile: new.
 			self tile: new as: tile]

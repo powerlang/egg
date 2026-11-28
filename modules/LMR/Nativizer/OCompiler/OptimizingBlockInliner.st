@@ -16,7 +16,6 @@ Class {
 OptimizingBlockInliner >> bind: value to: closure [
 	closure arguments do: [:binding | | write |
 		write := OWriteVariable binding: binding valued: value.
-		value addUse: write at: #source.
 		closure firstBlock afterInsert: write]
 ]
 

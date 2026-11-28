@@ -36,14 +36,15 @@ OptimizingTwoAddressEnforcer >> convert: instruction copyingReceiverInto: dest [
 
 { #category : #unclassified }
 OptimizingTwoAddressEnforcer >> convert: instruction keeping: left into: dest [
+	"replacing all uses also redirects the copy's own receiver"
 	| copy pop |
 	copy := OUnaryOperation receiver: instruction name: #copy.
 	pop := OUnaryOperation receiver: nil name: #pop.
 	instruction left insertPushBefore: instruction.
 	instruction
 		afterInsert: copy;
-		replaceAllUsesWith: copy;
-		addUse: copy at: #receiver.
+		replaceAllUsesWith: copy.
+	copy replaceOperand: #receiver with: instruction.
 	copy afterInsert: pop.
 	allocation
 		at: instruction put: left;
@@ -66,7 +67,6 @@ OptimizingTwoAddressEnforcer >> firstBlock: block [
 OptimizingTwoAddressEnforcer >> insertCopy: instruction rightInto: dest [
 	| load |
 	load := OUnaryOperation receiver: instruction right name: #copy.
-	instruction addUse: load at: #receiver.
 	instruction afterInsert: load.
 	allocation at: load put: dest
 ]
@@ -77,9 +77,7 @@ OptimizingTwoAddressEnforcer >> invertMinus: minus with: left with: right [
 	negate := OUnaryOperation receiver: minus right name: #negate.
 	minus beforeInsert: negate.
 	allocation at: negate put: right.
-	minus right
-		removeUseBy: minus;
-		addUse: negate at: #receiver.
+	minus right removeUseBy: minus.
 	negate addUse: minus at: #right.
 	minus right: negate; name: #'+'; swapOperands
 ]

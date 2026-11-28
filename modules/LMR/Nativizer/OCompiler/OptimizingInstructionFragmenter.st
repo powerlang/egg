@@ -110,7 +110,6 @@ OptimizingInstructionFragmenter >> fragmentCallSite: instruction [
 		left: self activationRecord
 		right: 2
 		name: #_basicAt:.
-	self activationRecord addUse: callsite at: #left.
 	instruction dissolveReplacingWith: callsite
 ]
 
@@ -166,7 +165,6 @@ OptimizingInstructionFragmenter >> fragmentNormalArgumentsIn: aBasicBlock [
 					left: context
 					right: position + 3
 					name: #_basicAt:.
-				context addUse: new at: #left.
 				argument dissolveReplacingWith: new.
 				argument := new prev]
 			ifFalse: [
@@ -189,9 +187,6 @@ OptimizingInstructionFragmenter >> fragmentPatchIndirectCallSiteTo: instruction 
 		left: 0
 		right: nativeCode
 		name: #_basicAt:put:.
-	self activationRecord addUse: callsite at: #left.
-	callsite addUse: patch at: #receiver.
-	nativeCode addUse: patch at: #right.
 	instruction dissolveReplacingWith: patch.
 	patch beforeInsert: callsite
 ]
@@ -261,9 +256,6 @@ OptimizingInstructionFragmenter >> fragmentTernary: instruction [
 		left: left
 		right: right
 		name: instruction selector.
-	receiver addUse: new at: #receiver.
-	left addUse: new at: #left.
-	right addUse: new at: #right.
 	self
 		ASSERT: (#(_basicAt:put: _basicULongAt:put:	_byteAt:put: _objectAtOffset:put:)
 			includes: new name).
@@ -283,8 +275,7 @@ OptimizingInstructionFragmenter >> fragmentUnary: instruction [
 	| receiver new |
 	receiver := instruction receiver.
 	"	receiver isConstant ifTrue: [self halt]."
-	new := OUnaryOperation new receiver: receiver; name: instruction selector.
-	receiver addUse: new at: #receiver.
+	new := OUnaryOperation receiver: receiver name: instruction selector.
 	instruction dissolveReplacingWith: new
 ]
 
@@ -345,19 +336,19 @@ OptimizingInstructionFragmenter >> initializeMessages [
 
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> insertCopyResultAfter: anInstruction [
+	"replacing all uses also redirects the copy's own receiver"
 	| copy |
 	copy := OUnaryOperation receiver: anInstruction name: #copyResult.
 	anInstruction
 		afterInsert: copy;
-		replaceAllUsesWith: copy;
-		addUse: copy at: #receiver
+		replaceAllUsesWith: copy.
+	copy replaceOperand: #receiver with: anInstruction
 ]
 
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> insertPush: anInstruction before: instruction [
 	| push |
 	push := OUnaryOperation receiver: anInstruction name: #push.
-	anInstruction addUse: push at: #receiver.
 	instruction beforeInsert: push.
 	^push
 ]
@@ -389,7 +380,6 @@ OptimizingInstructionFragmenter >> replace: instruction withBinary: left withCon
 		left: left
 		right: constant
 		name: instruction selector.
-	left addUse: new at: #left.
 	instruction dissolveReplacingWith: new.
 	right dissolveIfUnused.
 	^new
@@ -402,8 +392,6 @@ OptimizingInstructionFragmenter >> replace: instruction withVariable: left with:
 		left: left
 		right: right
 		name: instruction selector.
-	left addUse: new at: #left.
-	right addUse: new at: #right.
 	instruction dissolveReplacingWith: new.
 	^new
 ]

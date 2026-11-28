@@ -191,7 +191,6 @@ OptimizingVisitor >> store: operation into: anIdentifierNode [
 	instruction := OWriteVariable
 		binding: anIdentifierNode binding
 		valued: operation.
-	operation addUse: instruction at: #source.
 	currentBlock add: instruction.
 	^instruction
 ]

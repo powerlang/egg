@@ -23,7 +23,16 @@ name: selector [
 		receiver: receiver;
 		left: left;
 		right: right;
-		name: selector
+		name: selector;
+		addUses;
+		yourself
+]
+
+{ #category : #private }
+OTernaryOperation >> addUses [
+	receiver addUse: self at: #receiver.
+	left isInstruction ifTrue: [left addUse: self at: #left].
+	right addUse: self at: #right
 ]
 
 { #category : #unclassified }
