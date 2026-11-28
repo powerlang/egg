@@ -10,7 +10,8 @@ Class {
 		'method',
 		'messages',
 		'firstBlock',
-		'abi'
+		'abi',
+		'checkedSelectors'
 	],
 	#category : #OCompiler
 }
@@ -28,6 +29,11 @@ OptimizingInstructionFragmenter >> abi: anAbi [
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> activationRecord [
 	^firstBlock firstInstruction
+]
+
+{ #category : #accessing }
+OptimizingInstructionFragmenter >> checkedSelectors: aCollection [
+	checkedSelectors := aCollection
 ]
 
 { #category : #unclassified }
@@ -362,6 +368,15 @@ OptimizingInstructionFragmenter >> isPowerOfTwo: anObject [
 ]
 
 { #category : #private }
+OptimizingInstructionFragmenter >> needsCheck: instruction [
+	| selector |
+	selector := instruction selector.
+	(checkedSelectors includes: selector) ifFalse: [^false].
+	(#(< <= = ~= != >= > bitAnd: bitOr:) includes: selector) ifFalse: [^true].
+	^instruction operands anySatisfy: [:operand | operand producesSmallInteger not]
+]
+
+{ #category : #private }
 OptimizingInstructionFragmenter >> registerNamed: regname [
 	^abi perform: regname
 ]
@@ -442,6 +457,8 @@ OptimizingInstructionFragmenter >> visitLoadImplicit: instruction [
 OptimizingInstructionFragmenter >> visitMessageSend: instruction [
 	| selector |
 	(instruction isSuper or: [self hasBoxedNumber: instruction])
+		ifTrue: [^self fragmentGenericMessage: instruction].
+	(self needsCheck: instruction)
 		ifTrue: [^self fragmentGenericMessage: instruction].
 	selector := self selectorFor: instruction selector.
 	self perform: selector with: instruction

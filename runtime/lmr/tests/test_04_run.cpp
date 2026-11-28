@@ -221,6 +221,24 @@ TEST_CASE("helpers with loops, closures and super sends run natively", "[run]")
     }
 }
 
+TEST_CASE("methods of +Module modules send arithmetic that is not on SmallIntegers", "[run]")
+{
+    const std::pair<const char*, int64_t> expected[] = {
+        {"sumOverflows", 1},
+        {"differenceOverflows", 2},
+        {"productOverflows", 4},
+        {"multipliesFloats", 10},
+        {"comparesFloats", 1},
+        {"equatesStrings", 1}};
+    for (auto& [entry, value] : expected) {
+        INFO("entry: " << entry);
+        lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+        launcher.bind("LMR.LauncherTests");
+        launcher.relocate();
+        REQUIRE(launcher.run(entry) == value);
+    }
+}
+
 TEST_CASE("a block that captures itself prints", "[run]")
 {
     lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));

@@ -137,8 +137,10 @@ NativizationEnvironment >> nativizeOptimizing: aCompiledMethod [
 	| code on |
 	aCompiledMethod hasBlocks ifTrue: [self nativizeWithoutOptimizing: aCompiledMethod].
 	on := self optimizingNativizer.
-	(self isModuleMethod: aCompiledMethod)
-		ifTrue: [on inlinedMethods: self receiverIndependentMethods].
+	(self isModuleMethod: aCompiledMethod) ifTrue: [
+		on
+			inlinedMethods: self receiverIndependentMethods;
+			beChecked].
 	on method: aCompiledMethod.
 	on messageLinker: messageLinker.
 	code := on nativize.

@@ -487,6 +487,67 @@ LauncherTestsModule >> remainderOf: anInteger by: aNumber [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> sumOverflows [
+	<callback: slong ()>
+	^(self sum: 4611686018427387903 with: 1) - 4611686018427387903
+]
+
+{ #category : #entries }
+LauncherTestsModule >> differenceOverflows [
+	<callback: slong ()>
+	^(self difference: 4611686018427387903 with: -2) - 4611686018427387903
+]
+
+{ #category : #entries }
+LauncherTestsModule >> productOverflows [
+	<callback: slong ()>
+	^(self product: 4611686018427387903 with: 4) // 4611686018427387903
+]
+
+{ #category : #entries }
+LauncherTestsModule >> multipliesFloats [
+	<callback: slong ()>
+	^(self product: 2.5 with: 4) truncated
+]
+
+{ #category : #entries }
+LauncherTestsModule >> comparesFloats [
+	<callback: slong ()>
+	^(self is: 2.5 lowerThan: 3) ifTrue: [1] ifFalse: [0]
+]
+
+{ #category : #entries }
+LauncherTestsModule >> equatesStrings [
+	<callback: slong ()>
+	^(self is: 'abc' equalTo: 'abc' copy) ifTrue: [1] ifFalse: [0]
+]
+
+{ #category : #private }
+LauncherTestsModule >> difference: aNumber with: anotherNumber [
+	^aNumber - anotherNumber
+]
+
+{ #category : #private }
+LauncherTestsModule >> is: anObject equalTo: anotherObject [
+	^anObject = anotherObject
+]
+
+{ #category : #private }
+LauncherTestsModule >> is: aNumber lowerThan: anotherNumber [
+	^aNumber < anotherNumber
+]
+
+{ #category : #private }
+LauncherTestsModule >> product: aNumber with: anotherNumber [
+	^aNumber * anotherNumber
+]
+
+{ #category : #private }
+LauncherTestsModule >> sum: aNumber with: anotherNumber [
+	^aNumber + anotherNumber
+]
+
+{ #category : #entries }
 LauncherTestsModule >> callsC [
 	| ffi libc memory found |
 	<callback: slong ()>
