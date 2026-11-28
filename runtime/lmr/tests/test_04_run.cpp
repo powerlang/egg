@@ -238,6 +238,7 @@ TEST_CASE("methods of +Module modules send arithmetic that is not on SmallIntege
         {"comparesFloats", 1},
         {"equatesStrings", 1},
         {"readsMinimum", 1},
+        {"shiftsMinimum", -2},
         {"sumsMixedSigns", -2},
         {"sumsNegatives", 5},
         {"subtractsNegatives", 9}};

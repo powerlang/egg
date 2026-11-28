@@ -544,6 +544,12 @@ LauncherTestsModule >> readsMinimum [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> shiftsMinimum [
+	<callback: slong ()>
+	^(-4611686018427387904 bitShift: 1) // 4611686018427387904
+]
+
+{ #category : #entries }
 LauncherTestsModule >> sumsMixedSigns [
 	<callback: slong ()>
 	^(-4611686018427387904 - 2) + 4611686018427387904
