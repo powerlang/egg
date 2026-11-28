@@ -537,6 +537,30 @@ LauncherTestsModule >> equatesStrings [
 	^(self is: 'abc' equalTo: 'abc' copy) ifTrue: [1] ifFalse: [0]
 ]
 
+{ #category : #entries }
+LauncherTestsModule >> readsMinimum [
+	<callback: slong ()>
+	^-4611686018427387904 = (-4611686018427387903 - 1) ifTrue: [1] ifFalse: [0]
+]
+
+{ #category : #entries }
+LauncherTestsModule >> sumsMixedSigns [
+	<callback: slong ()>
+	^(-4611686018427387904 - 2) + 4611686018427387904
+]
+
+{ #category : #entries }
+LauncherTestsModule >> sumsNegatives [
+	<callback: slong ()>
+	^-4611686018427387905 + -4611686018427387905 + 9223372036854775815
+]
+
+{ #category : #entries }
+LauncherTestsModule >> subtractsNegatives [
+	<callback: slong ()>
+	^4611686018427387904 - -4611686018427387905 - 9223372036854775800
+]
+
 { #category : #private }
 LauncherTestsModule >> difference: aNumber with: anotherNumber [
 	^aNumber - anotherNumber

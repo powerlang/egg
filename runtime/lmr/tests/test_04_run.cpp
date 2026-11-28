@@ -236,7 +236,11 @@ TEST_CASE("methods of +Module modules send arithmetic that is not on SmallIntege
         {"productOverflows", 4},
         {"multipliesFloats", 10},
         {"comparesFloats", 1},
-        {"equatesStrings", 1}};
+        {"equatesStrings", 1},
+        {"readsMinimum", 1},
+        {"sumsMixedSigns", -2},
+        {"sumsNegatives", 5},
+        {"subtractsNegatives", 9}};
     for (auto& [entry, value] : expected) {
         INFO("entry: " << entry);
         lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));

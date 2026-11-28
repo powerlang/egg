@@ -97,7 +97,6 @@ struct LiteralValue {
 
     static LiteralValue fromIntegerDigits(uint32_t base, const std::string& digits, bool negative = false) {
         ASSERT(base >= 2 && base <= 36);
-        constexpr int64_t SMI_MAX = (int64_t)(INTPTR_MAX >> 1);
         std::vector<uint8_t> bytes;
         bytes.push_back(0);
         for (char c : digits) {
@@ -118,6 +117,13 @@ struct LiteralValue {
                 carry >>= 8;
             }
         }
+        return fromMagnitude(std::move(bytes), negative);
+    }
+
+    // Answer an Integer (if it fits in a SmallInteger) or a LargeInteger
+    // from little-endian magnitude bytes and a sign.
+    static LiteralValue fromMagnitude(std::vector<uint8_t> bytes, bool negative) {
+        constexpr int64_t SMI_MAX = (int64_t)(INTPTR_MAX >> 1);
         while (bytes.size() > 1 && bytes.back() == 0) bytes.pop_back();
         // Try to fit into SmallInteger.
         if (bytes.size() <= 8) {
@@ -216,6 +222,22 @@ const BlockInfo& asBlock() const { ASSERT(tag == Block); return blockInfo; }
     int64_t asInteger() const { ASSERT(tag == Integer); return intVal; }
     const std::vector<uint8_t>& asLargeIntegerBytes() const { ASSERT(tag == LargeInteger); return bytes; }
     bool isLargeIntegerNegative() const { ASSERT(tag == LargeInteger); return boolVal; }
+
+    // The bytes of the LargeInteger object: the Kernel keeps
+    // LargeNegativeIntegers in two's complement, with their sign bit set.
+    std::vector<uint8_t> largeIntegerObjectBytes() const {
+        ASSERT(tag == LargeInteger);
+        std::vector<uint8_t> result(bytes);
+        if (!boolVal) return result;
+        uint32_t carry = 1;
+        for (auto& b : result) {
+            uint32_t sum = (uint8_t)~b + carry;
+            b = sum & 0xFF;
+            carry = sum >> 8;
+        }
+        if (result.back() < 0x80) result.insert(result.end(), {0xFF, 0xFF});
+        return result;
+    }
     double  asFloat()   const { ASSERT(tag == Float); return floatVal; }
     uint32_t asCharacter() const { ASSERT(tag == Character); return charVal; }
     bool    asBoolean() const { ASSERT(tag == Boolean); return boolVal; }
