@@ -45,6 +45,19 @@ OptimizingValueNumbering >> isStillAlive: block [
 	^block withPredecessors includes: firstBlock
 ]
 
+{ #category : #private }
+OptimizingValueNumbering >> moveJustBefore: aConditionalJump [
+	"the emitter jumps on the processor flags of a comparison only when the comparison is
+	right before the jump; otherwise it materializes a Boolean and compares it"
+	| variable previous |
+	variable := aConditionalJump variable.
+	previous := aConditionalJump prev.
+	[previous isConstant] whileTrue: [previous := previous prev].
+	(previous == variable and: [previous !== aConditionalJump prev]) ifFalse: [^self].
+	variable remove.
+	aConditionalJump beforeInsert: variable
+]
+
 { #category : #unclassified }
 OptimizingValueNumbering >> nameOf: instruction [
 	^names at: instruction
@@ -225,6 +238,7 @@ OptimizingValueNumbering >> resultOfBinaryWithBothConstants: aBinaryInstruction 
 { #category : #unclassified }
 OptimizingValueNumbering >> visitBranch: branch [
 	| hash receiver |
+	self moveJustBefore: branch.
 	receiver := self nameOf: branch variable.
 	hash := 'branch' , receiver.
 	hashes at: hash ifPresent: [:outcome | 

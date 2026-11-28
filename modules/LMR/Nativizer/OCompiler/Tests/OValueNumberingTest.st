@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : #snippets }
+OValueNumberingTest >> choose: anInteger [
+	anInteger < 3 ifTrue: [^1].
+	^2
+]
+
+{ #category : #snippets }
 OValueNumberingTest >> loadsAround: anObject [
 	| before after |
 	before := anObject _basicULongAt: 1.
@@ -37,6 +43,26 @@ OValueNumberingTest >> loadsTwice: anObject [
 	before := anObject _basicULongAt: 1.
 	after := anObject _basicULongAt: 1.
 	^before + after
+]
+
+{ #category : #private }
+OValueNumberingTest >> separatedBranchesIn: aCompiledMethod [
+	| environment nativizer count |
+	environment := NativizationEnvironment new platform: NativizationPlatform aarch64_darwin.
+	nativizer := OptimizingNativizer new environment: environment; method: aCompiledMethod; yourself.
+	nativizer decompose; inferTypes; fragmentInstructions; removeRedundantCode.
+	count := 0.
+	nativizer firstBlock instructionsWithSuccessorsDo: [:instruction |
+		(instruction isConditionalJump and: [instruction prev !== instruction variable])
+			ifTrue: [count := count + 1]].
+	^count
+]
+
+{ #category : #tests }
+OValueNumberingTest >> testComparisonsPrecedeBranches [
+	| count |
+	count := self separatedBranchesIn: self class >> #choose:.
+	self assert: count equals: 0
 ]
 
 { #category : #tests }
