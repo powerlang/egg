@@ -206,7 +206,9 @@ skipping: skipped
 if: compare [
 	| jump |
 	jump := jumpType variable: compare target: target implicitTarget: skipped.
-	self lastInstruction afterInsert: jump
+	self lastInstruction afterInsert: jump.
+	target addPredecessor: self.
+	skipped addPredecessor: self
 ]
 
 { #category : #unclassified }
@@ -218,7 +220,8 @@ OBasicBlock >> endWithJumpFalseTo: target skipping: skipped if: condition [
 OBasicBlock >> endWithJumpTo: target [
 	| jump |
 	jump := OJump to: target.
-	self lastInstruction afterInsert: jump
+	self lastInstruction afterInsert: jump.
+	target addPredecessor: self
 ]
 
 { #category : #unclassified }
