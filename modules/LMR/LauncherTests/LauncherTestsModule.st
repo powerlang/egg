@@ -370,6 +370,13 @@ LauncherTestsModule >> leavesDnuUnhandled [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> leavesDnuUnhandledBeforeStartUp [
+	<callback: slong ()>
+	self zork.
+	^0
+]
+
+{ #category : #entries }
 LauncherTestsModule >> toByDo [
 	| up down |
 	<callback: slong ()>

@@ -14,6 +14,7 @@
 #include "FFIGlue.h"
 
 #include <cmath>
+#include <csignal>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -478,6 +479,17 @@ TEST_CASE("an unhandled error in a callback terminates with a backtrace", "[run]
     REQUIRE(WIFEXITED(status));
     REQUIRE(WEXITSTATUS(status) == 255);
     REQUIRE(log.find("LauncherTestsModule>>leavesDnuUnhandled") != std::string::npos);
+}
+
+TEST_CASE("an unhandled error in a callback that cannot log it stops at a breakpoint", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    auto status = statusOfRunning(launcher, "leavesDnuUnhandledBeforeStartUp", "launcher-tests-error.txt");
+    std::remove("launcher-tests-error.txt");
+    REQUIRE(WIFSIGNALED(status));
+    REQUIRE(WTERMSIG(status) == SIGTRAP);
 }
 
 extern "C" __attribute__((visibility("default"), used)) int64_t lmrTestStackArguments(
