@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'firstBlock',
 		'methods',
-		'abi'
+		'abi',
+		'environment'
 	],
 	#category : #OCompiler
 }
@@ -36,6 +37,11 @@ OptimizingMethodInliner >> bindVariablesOf: initialBlock with: aMessageSend [
 			instruction replaceAllUsesWith: values first.
 			values removeFirst].
 		instruction dissolve]
+]
+
+{ #category : #accessing }
+OptimizingMethodInliner >> environment: aNativizationEnvironment [
+	environment := aNativizationEnvironment
 ]
 
 { #category : #unclassified }
@@ -68,6 +74,7 @@ OptimizingMethodInliner >> inlineMethod: aMessageSend in: block [
 	method := self inlinedMethodFor: aMessageSend.
 	nativizer := OptimizingNativizer on: method.
 	initialBlock := nativizer
+		environment: environment;
 		abi: abi;
 		inlinedMethods: methods;
 		decompose;

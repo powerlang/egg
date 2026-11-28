@@ -72,6 +72,7 @@ OptimizingNativizer >> bindVariables [
 	| binder |
 	binder := OptimizingVariableBinder new
 		abi: abi;
+		environment: environment;
 		method: method.
 	binder doBindingFrom: firstBlock
 ]
@@ -175,6 +176,7 @@ OptimizingNativizer >> inlinedMethods: aCollection [
 OptimizingNativizer >> inlineMethods [
 	(OptimizingMethodInliner on: firstBlock)
 		abi: abi;
+		environment: environment;
 		methods: self inlinedMethods;
 		inlineAllMessages
 ]

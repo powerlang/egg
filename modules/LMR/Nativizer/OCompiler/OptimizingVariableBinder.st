@@ -14,7 +14,8 @@ Class {
 		'pendingParameters',
 		'parameterNames',
 		'abi',
-		'method'
+		'method',
+		'environment'
 	],
 	#category : #OCompiler
 }
@@ -171,6 +172,11 @@ OptimizingVariableBinder >> doBindingFrom: firstBlock [
 	self resolvePendingReads; rewriteParameters
 ]
 
+{ #category : #accessing }
+OptimizingVariableBinder >> environment: aNativizationEnvironment [
+	environment := aNativizationEnvironment
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> initialize [
 	definitions := Dictionary new.
@@ -268,6 +274,22 @@ OptimizingVariableBinder >> redefine: aReadVariable as: anInstruction [
 OptimizingVariableBinder >> redefine: aReadVariable as: anInstruction in: aDictionary [
 	aDictionary keysAndValuesDo: [:name :value |
 		value == aReadVariable ifTrue: [aDictionary at: name put: anInstruction]]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> rememberAfter: anInstruction [
+	| value holder barrier |
+	(environment isModuleMethod: method) ifFalse: [^self].
+	value := anInstruction right.
+	value producesSmallInteger ifTrue: [^self].
+	holder := anInstruction receiver.
+	barrier := OMessageSend
+		receiver: value
+		selector: #_holdRefererIfNeeded:
+		arguments: {holder}.
+	value addUse: barrier at: #receiver.
+	holder addUse: barrier at: 1.
+	anInstruction afterInsert: barrier
 ]
 
 { #category : #unclassified }
@@ -392,7 +414,8 @@ OptimizingVariableBinder >> store: aWriteVariable into: anInstruction at: anInte
 	aWriteVariable source addUse: write at: #right.
 	aWriteVariable
 		replaceAllUsesWith: aWriteVariable source;
-		dissolveReplacingWith: write
+		dissolveReplacingWith: write.
+	self rememberAfter: write
 ]
 
 { #category : #unclassified }

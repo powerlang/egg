@@ -593,6 +593,15 @@ TEST_CASE("a loaded segment keeps its references to young imports across collect
     REQUIRE(result == 42);
 }
 
+TEST_CASE("a young object stored into an old one survives young collections", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsYoungStores") == 42);
+}
+
 TEST_CASE("symbols stay identical across bound and loaded segments", "[run]")
 {
     std::filesystem::copy_file(lmr_test::segPath("Examples.HelloWorld.ems"), "launcher-tests-segment.ems",

@@ -837,6 +837,25 @@ LauncherTestsModule >> keepsYoungImports [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> keepsYoungStores [
+	| previous kept |
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	previous := version.
+	self keepFresh.
+	1 to: 300 do: [:i | (Array new: 8190) atAllPut: true].
+	kept := version.
+	version := previous.
+	^kept first
+]
+
+{ #category : #private }
+LauncherTestsModule >> keepFresh [
+	version := Array with: 42
+]
+
+{ #category : #entries }
 LauncherTestsModule >> keepsSymbolIdentity [
 	| module |
 	<callback: slong ()>
