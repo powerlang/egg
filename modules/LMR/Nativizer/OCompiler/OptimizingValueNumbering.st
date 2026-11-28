@@ -261,11 +261,7 @@ OptimizingValueNumbering >> visitLoadImplicit: instruction [
 
 { #category : #unclassified }
 OptimizingValueNumbering >> visitMessageSend: instruction [
-	| loads |
-	loads := names keys select: [:instr |
-		instr isPrimitiveOperation
-			and: [#(_basicAt: _byteAt: _basicFlags) includes: instr name]].
-	loads do: [:load | hashes removeAllSuchThat: [:value | value = load]].
+	hashes removeAllSuchThat: [:value | value isInstruction and: [value readsMemory]].
 	stores do: [:hash | hashes removeKey: hash ifAbsent: nil]
 ]
 

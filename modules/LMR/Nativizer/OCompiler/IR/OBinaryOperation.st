@@ -78,6 +78,11 @@ OBinaryOperation >> negateOperation [
 	name == #'>=' ifTrue: [name := #'<']
 ]
 
+{ #category : #testing }
+OBinaryOperation >> readsMemory [
+	^#(_basicAt: _basicULongAt: _byteAt:) includes: name
+]
+
 { #category : #unclassified }
 OBinaryOperation >> right [
 	^right

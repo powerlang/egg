@@ -71,6 +71,11 @@ OUnaryOperation >> printStringUsing: names [
 		ifFalse: [receiver printString]) , ' ' , name
 ]
 
+{ #category : #testing }
+OUnaryOperation >> readsMemory [
+	^#(_basicFlags _largeSize _smallSize) includes: name
+]
+
 { #category : #unclassified }
 OUnaryOperation >> receiver [
 	^receiver

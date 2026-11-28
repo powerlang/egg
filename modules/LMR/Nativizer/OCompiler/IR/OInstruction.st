@@ -444,6 +444,11 @@ OInstruction >> producesSmallInteger [
 	^type isSmallInteger
 ]
 
+{ #category : #testing }
+OInstruction >> readsMemory [
+	^false
+]
+
 { #category : #unclassified }
 OInstruction >> realReverseDo: aBlock [
 	| following |
