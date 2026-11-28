@@ -508,6 +508,17 @@ LauncherTestsModule >> sumOverflows [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> sumOverflowsOnClassSide [
+	<callback: slong ()>
+	^(self class sum: 4611686018427387903 with: 1) - 4611686018427387903
+]
+
+{ #category : #private }
+LauncherTestsModule class >> sum: aNumber with: anotherNumber [
+	^aNumber + anotherNumber
+]
+
+{ #category : #entries }
 LauncherTestsModule >> differenceOverflows [
 	<callback: slong ()>
 	^(self difference: 4611686018427387903 with: -2) - 4611686018427387903

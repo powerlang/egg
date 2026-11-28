@@ -101,8 +101,10 @@ BootstrapperModule >> load: aString [
 BootstrapperModule >> optimize: aModule with: env [
 	| methods |
 	methods := OrderedCollection new.
-	(aModule classes copyWith: aModule class)
-		do: [:class | self addMethodsOf: class to: methods].
+	(aModule classes copyWith: aModule class) do: [:class |
+		self
+			addMethodsOf: class to: methods;
+			addMethodsOf: class class to: methods].
 	env moduleMethods addAll: methods
 ]
 

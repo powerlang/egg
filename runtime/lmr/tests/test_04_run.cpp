@@ -232,6 +232,7 @@ TEST_CASE("methods of +Module modules send arithmetic that is not on SmallIntege
 {
     const std::pair<const char*, int64_t> expected[] = {
         {"sumOverflows", 1},
+        {"sumOverflowsOnClassSide", 1},
         {"differenceOverflows", 2},
         {"productOverflows", 4},
         {"multipliesFloats", 10},
