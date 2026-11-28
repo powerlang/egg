@@ -775,28 +775,23 @@ OBasicBlock >> verifyAllPredecessorsSanity [
 
 { #category : #unclassified }
 OBasicBlock >> withPredecessors [
-	| result incoming |
-	result := OrderedCollection new.
-	incoming := OrderedCollection with: self.
-	[
-		result addAll: incoming.
-		incoming := incoming gather: #predecessors.
-		incoming removeAllSuchThat: [:pred | result includes: pred].
-		incoming isEmpty] whileFalse.
-	^result
+	^self withPredecessorsUntil: nil
 ]
 
 { #category : #unclassified }
 OBasicBlock >> withPredecessorsUntil: block [
-	| result incoming |
+	| result remaining incoming |
 	result := OrderedCollection new.
-	incoming := OrderedCollection with: self.
+	remaining := OrderedCollection with: self.
 	[
-		result addAll: incoming.
-		incoming := incoming gather: #predecessors.
+		result addAll: remaining.
+		incoming := remaining gather: #predecessors.
+		remaining removeAll.
 		incoming
-			removeAllSuchThat: [:pred | pred == block or: [result includes: pred]].
-		incoming isEmpty] whileFalse.
+			select: [:pred | pred !== block
+				andNot: [(result includes: pred) or: [remaining includes: pred]]]
+			in: remaining.
+		remaining isEmpty] whileFalse.
 	^result
 ]
 
