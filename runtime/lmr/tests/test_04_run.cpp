@@ -18,6 +18,12 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <string>
+
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 TEST_CASE("running the nativized __start__ returns 42", "[run]")
 {
@@ -443,6 +449,35 @@ TEST_CASE("native code handles a message not understood", "[run]")
     launcher.bind("LMR.LauncherTests");
     launcher.relocate();
     REQUIRE(launcher.run("handlesDnu") == 4);
+}
+
+static int statusOfRunning(lmr::Launcher& launcher, const char* entry, const char* log)
+{
+    std::fflush(nullptr);
+    auto child = fork();
+    if (child == 0) {
+        dup2(open(log, O_WRONLY | O_CREAT | O_TRUNC, 0644), 2);
+        launcher.run(entry);
+        _exit(0);
+    }
+    int status = 0;
+    waitpid(child, &status, 0);
+    return status;
+}
+
+TEST_CASE("an unhandled error in a callback terminates with a backtrace", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    auto status = statusOfRunning(launcher, "leavesDnuUnhandled", "launcher-tests-error.txt");
+    std::ifstream file("launcher-tests-error.txt");
+    std::string log((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    std::remove("launcher-tests-error.txt");
+    REQUIRE(WIFEXITED(status));
+    REQUIRE(WEXITSTATUS(status) == 255);
+    REQUIRE(log.find("LauncherTestsModule>>leavesDnuUnhandled") != std::string::npos);
 }
 
 extern "C" __attribute__((visibility("default"), used)) int64_t lmrTestStackArguments(

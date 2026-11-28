@@ -362,6 +362,14 @@ LauncherTestsModule >> handlesDnu [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> leavesDnuUnhandled [
+	<callback: slong ()>
+	Kernel host startUp.
+	self zork.
+	^0
+]
+
+{ #category : #entries }
 LauncherTestsModule >> toByDo [
 	| up down |
 	<callback: slong ()>

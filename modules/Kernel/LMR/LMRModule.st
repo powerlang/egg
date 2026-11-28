@@ -23,7 +23,7 @@ LMRModule >> justLoaded [
 { #category : #spec }
 LMRModule >> imports [
 	^{
-		#Kernel -> #(ActiveProcess Array ArrayedCollection ByteArray Character CharacterArray Closure CompiledMethod Float HashTable HostSystem LargeNegativeInteger LargePositiveInteger Message Namespace ProcessLMRStack ProcessStack Processor ProtoObject Species String Symbol WordSize WordSizeShift).
+		#Kernel -> #(ActiveProcess Array ArrayedCollection ByteArray Character CharacterArray Closure CompiledMethod Float HashTable HostSystem KernelModule LargeNegativeInteger LargePositiveInteger Message Namespace ProcessLMRStack ProcessStack Processor ProtoObject Species String Symbol WordSize WordSizeShift).
 		#FFI -> #(LibC)
 	}
 ] 
