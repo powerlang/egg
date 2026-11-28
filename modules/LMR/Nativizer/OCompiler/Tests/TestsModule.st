@@ -1,0 +1,28 @@
+"
+    Copyright (c) 2026, Javier Pimás.
+    See (MIT) license in root directory.
+"
+
+Class {
+	#name : #TestsModule,
+	#superclass : #Module,
+	#category : #'LMR.Nativizer.OCompiler.Tests'
+}
+
+{ #category : #spec }
+TestsModule >> imports [
+	^{
+		#Kernel -> #(Boolean SmallInteger String UndefinedObject).
+		#'LMR.Nativizer' -> #(NativizationEnvironment NativizationPlatform).
+		#'LMR.Nativizer.OCompiler' -> #(OptimizingNativizer).
+		#'LMR.Nativizer.OCompiler.IR' -> #(OMixedRepresentation OType).
+		#SUnit -> #(TestCase)
+	}
+]
+
+{ #category : #main }
+TestsModule >> main: anArray [
+	{OTypeTest. OTypeInferenceTest} do: [:test | | result |
+		result := test buildTestSuite run.
+		Kernel log: test name , ': ' , result printString , String cr]
+]
