@@ -120,19 +120,19 @@ OptimizingInstructionFragmenter >> fragmentChecked: instruction [
 	(self hasFastPath: instruction)
 		ifFalse: [^self fragmentGenericMessage: instruction].
 	test := self tagTestOf: instruction.
-	test ifNil: [^self fragmentOperation: instruction].
+	(test isNil and: [(self overflows: instruction selector) not])
+		ifTrue: [^self fragmentOperation: instruction].
 	self fragmentChecked: instruction testing: test
 ]
 
 { #category : #private }
 OptimizingInstructionFragmenter >> fragmentChecked: aMessageSend testing: anInstruction [
-	| block operation join slow fast |
+	| block operation join slow |
 	block := aMessageSend basicBlock.
 	operation := self insertOperation: aMessageSend.
 	join := block splitAfter: aMessageSend.
 	slow := block splitAfter: operation.
-	fast := block splitAfter: anInstruction.
-	block endWithJumpFalseTo: slow skipping: fast if: anInstruction.
+	anInstruction ifNotNil: [self split: anInstruction to: slow].
 	self join: join with: operation and: aMessageSend.
 	self fragmentGenericMessage: aMessageSend
 ]
@@ -321,7 +321,9 @@ OptimizingInstructionFragmenter >> hasBoxedNumber: instruction [
 OptimizingInstructionFragmenter >> hasFastPath: aMessageSend [
 	(aMessageSend operands anySatisfy: [:operand | operand isConstant and: [operand producesSmallInteger not]])
 		ifTrue: [^false].
-	^#(< <= = != >= > bitAnd: bitOr:) includes: aMessageSend selector
+	(#(< <= = != >= > bitAnd: bitOr:) includes: aMessageSend selector) ifTrue: [^true].
+	^(self overflows: aMessageSend selector)
+		and: [aMessageSend operands anySatisfy: [:operand | operand isConstant not]]
 ]
 
 { #category : #unclassified }
@@ -427,11 +429,18 @@ OptimizingInstructionFragmenter >> join: aBasicBlock with: anInstruction and: aM
 	| fast slow parameter |
 	fast := anInstruction basicBlock.
 	slow := aMessageSend basicBlock.
-	fast endWithJumpTo: aBasicBlock.
+	(self overflows: anInstruction name)
+		ifTrue: [fast endWithJumpTrueTo: slow skipping: aBasicBlock if: anInstruction]
+		ifFalse: [fast endWithJumpTo: aBasicBlock].
 	slow endWithJumpTo: aBasicBlock.
 	parameter := aBasicBlock newParameter.
 	aMessageSend replaceAllUsesWith: parameter.
 	parameter addVariable: anInstruction from: fast; addVariable: aMessageSend from: slow
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> overflows: aSymbol [
+	^#(+ - *) includes: aSymbol
 ]
 
 { #category : #private }
@@ -471,6 +480,14 @@ OptimizingInstructionFragmenter >> selectorFor: name [
 { #category : #private }
 OptimizingInstructionFragmenter >> send: selector to: anInstruction with: aCollection [
 	^OMessageSend receiver: anInstruction selector: selector arguments: aCollection
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> split: anInstruction to: aBasicBlock [
+	| block fast |
+	block := anInstruction basicBlock.
+	fast := block splitAfter: anInstruction.
+	block endWithJumpFalseTo: aBasicBlock skipping: fast if: anInstruction
 ]
 
 { #category : #private }

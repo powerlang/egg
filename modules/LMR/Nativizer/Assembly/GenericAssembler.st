@@ -1235,6 +1235,11 @@ GenericAssembler >> multiplyRbyAwideningToA [
 		wideningTo: codegen regA
 ]
 
+{ #category : #'operations - arithmetic' }
+GenericAssembler >> multiplyWithOverflow: src1AndDst by: src2 [
+	codegen multiplyWithOverflow: src1AndDst by: src2
+]
+
 { #category : #arithmetic }
 GenericAssembler >> nativeCode [
 	^(NativeCode withAll: literals) code: codegen memory bytes

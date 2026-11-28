@@ -41,6 +41,12 @@ OBinaryOperation >> atOperand: operandName put: instruction [
 		ifFalse: [right := instruction]
 ]
 
+{ #category : #testing }
+OBinaryOperation >> checksOverflow [
+	^(#(+ - *) includes: name)
+		and: [next isConditionalJump and: [next variable == self]]
+]
+
 { #category : #unclassified }
 OBinaryOperation >> invertOperation [
 	name == #'<' ifTrue: [^name := #'>'].

@@ -119,6 +119,11 @@ OInstruction >> beforeInsertAll: anInstruction [
 	self shouldBeImplemented
 ]
 
+{ #category : #testing }
+OInstruction >> checksOverflow [
+	^false
+]
+
 { #category : #unclassified }
 OInstruction >> detect: aBlock [
 	^self detect: aBlock ifNone: [self errorAbsentObject]
