@@ -239,6 +239,14 @@ TEST_CASE("methods of +Module modules send arithmetic that is not on SmallIntege
     }
 }
 
+TEST_CASE("an assignment to an instance variable answers the value assigned", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("answersAssignments") == 9);
+}
+
 TEST_CASE("a block that captures itself prints", "[run]")
 {
     lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));

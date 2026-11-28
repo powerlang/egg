@@ -548,6 +548,21 @@ LauncherTestsModule >> sum: aNumber with: anotherNumber [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> answersAssignments [
+	<callback: slong ()>
+	^self storesVersion: 9
+]
+
+{ #category : #private }
+LauncherTestsModule >> storesVersion: anObject [
+	| previous answer |
+	previous := version.
+	answer := version := anObject.
+	version := previous.
+	^answer
+]
+
+{ #category : #entries }
 LauncherTestsModule >> callsC [
 	| ffi libc memory found |
 	<callback: slong ()>

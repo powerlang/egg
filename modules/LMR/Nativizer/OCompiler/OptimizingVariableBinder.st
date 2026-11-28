@@ -198,45 +198,26 @@ OptimizingVariableBinder >> instructionsForWriting: aWriteVariable [
 
 { #category : #unclassified }
 OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toDynamic: binding [
-	| name instVarIndex this write assoc global |
+	| name instVarIndex this assoc global |
 	name := binding name.
 	instVarIndex := method classBinding allInstVarNames indexOf: name.
 	instVarIndex > 0 ifTrue: [
 		this := self definitionOf: #self.
-		write := OTernaryOperation
-			receiver: this
-			left: instVarIndex
-			right: aWriteVariable source
-			name: #_basicAt:put:.
-		this addUse: write at: #receiver.
-		aWriteVariable source addUse: write at: #right.
-		^aWriteVariable dissolveReplacingWith: write].
+		^self store: aWriteVariable into: this at: instVarIndex].
 	assoc := self associationFor: name.
 	assoc ifNotNil: [
 		global := OLoadConstant valued: assoc.
-		write := OTernaryOperation
-			receiver: global
-			left: self associationValueIndex
-			right: aWriteVariable source
-			name: #_basicAt:put:.
-		global addUse: write at: #receiver.
-		aWriteVariable source addUse: write at: #right.
-		^aWriteVariable beforeInsert: global; dissolveReplacingWith: write].
+		aWriteVariable beforeInsert: global.
+		^self store: aWriteVariable into: global at: self associationValueIndex].
 	^self instructionsForWriting: aWriteVariable toBindSite: name
 ]
 
 { #category : #unclassified }
 OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toAssociation: binding [
-	| global write |
+	| global |
 	global := OLoadConstant valued: binding association.
-	write := OTernaryOperation
-		receiver: global
-		left: self associationValueIndex
-		right: aWriteVariable source
-		name: #_basicAt:put:.
-	global addUse: write at: #receiver.
-	aWriteVariable source addUse: write at: #right.
-	aWriteVariable beforeInsert: global; dissolveReplacingWith: write
+	aWriteVariable beforeInsert: global.
+	self store: aWriteVariable into: global at: self associationValueIndex
 ]
 
 { #category : #unclassified }
@@ -251,16 +232,9 @@ OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toBindSite: a
 
 { #category : #unclassified }
 OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toInstanceVariable: binding [
-	| this write |
+	| this |
 	this := self definitionOf: #self.
-	write := OTernaryOperation
-		receiver: this
-		left: binding index
-		right: aWriteVariable source
-		name: #_basicAt:put:.
-	this addUse: write at: #receiver.
-	aWriteVariable source addUse: write at: #right.
-	aWriteVariable dissolveReplacingWith: write
+	self store: aWriteVariable into: this at: binding index
 ]
 
 { #category : #unclassified }
@@ -404,6 +378,21 @@ OptimizingVariableBinder >> resolveUndefined: aReadVariable [
 OptimizingVariableBinder >> rewriteParameters [
 	[self defineLiveParameters] whileTrue.
 	pendingParameters do: [:association | association key remove]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> store: aWriteVariable into: anInstruction at: anInteger [
+	| write |
+	write := OTernaryOperation
+		receiver: anInstruction
+		left: anInteger
+		right: aWriteVariable source
+		name: #_basicAt:put:.
+	anInstruction addUse: write at: #receiver.
+	aWriteVariable source addUse: write at: #right.
+	aWriteVariable
+		replaceAllUsesWith: aWriteVariable source;
+		dissolveReplacingWith: write
 ]
 
 { #category : #unclassified }
