@@ -24,6 +24,12 @@ OptimizingValueNumbering >> addNewName: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingValueNumbering >> forgetMemoryReads [
+	hashes removeAllSuchThat: [:value | value isInstruction and: [value readsMemory]].
+	stores do: [:hash | hashes removeKey: hash ifAbsent: nil]
+]
+
+{ #category : #unclassified }
 OptimizingValueNumbering >> hashOfLoadConstant: instruction [
 	^self nameOfConstant: instruction value
 ]
@@ -70,6 +76,7 @@ OptimizingValueNumbering >> nameOfConstant: anObject [
 
 { #category : #unclassified }
 OptimizingValueNumbering >> processMemoryStore: value as: storeHash andLoads: loadHash [
+	self forgetMemoryReads.
 	stores add: loadHash.
 	hashes
 		at: loadHash
@@ -138,6 +145,7 @@ OptimizingValueNumbering >> valueBranchTo: aBasicBlock [
 
 { #category : #private }
 OptimizingValueNumbering >> valueOf: hash be: instruction [
+	instruction canHaveSideEffects ifTrue: [^self forgetMemoryReads].
 	hashes at: hash ifPresent: [:value | | copy |
 		copy := instruction replaceWithCopyOf: value.
 		self addNewName: copy.
@@ -275,8 +283,7 @@ OptimizingValueNumbering >> visitLoadImplicit: instruction [
 
 { #category : #unclassified }
 OptimizingValueNumbering >> visitMessageSend: instruction [
-	hashes removeAllSuchThat: [:value | value isInstruction and: [value readsMemory]].
-	stores do: [:hash | hashes removeKey: hash ifAbsent: nil]
+	self forgetMemoryReads
 ]
 
 { #category : #unclassified }

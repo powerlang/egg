@@ -15,6 +15,28 @@ OValueNumberingTest >> choose: anInteger [
 	^2
 ]
 
+{ #category : #private }
+OValueNumberingTest >> count: aSymbol leftIn: aCompiledMethod [
+	| environment nativizer count |
+	environment := NativizationEnvironment new platform: NativizationPlatform aarch64_darwin.
+	nativizer := OptimizingNativizer new environment: environment; method: aCompiledMethod; yourself.
+	nativizer decompose; inferTypes; fragmentInstructions; removeRedundantCode.
+	count := 0.
+	nativizer firstBlock instructionsWithSuccessorsDo: [:instruction |
+		(instruction isPrimitiveOperation and: [instruction name == aSymbol])
+			ifTrue: [count := count + 1]].
+	^count
+]
+
+{ #category : #snippets }
+OValueNumberingTest >> load: anObject afterStoreInto: anotherObject [
+	| before after |
+	before := anObject _byteAt: 1.
+	anotherObject _byteAt: 1 put: 3.
+	after := anObject _byteAt: 1.
+	^before + after
+]
+
 { #category : #snippets }
 OValueNumberingTest >> loadsAround: anObject [
 	| before after |
@@ -22,19 +44,6 @@ OValueNumberingTest >> loadsAround: anObject [
 	anObject printString.
 	after := anObject _basicULongAt: 1.
 	^before + after
-]
-
-{ #category : #private }
-OValueNumberingTest >> loadsLeftIn: aCompiledMethod [
-	| environment nativizer count |
-	environment := NativizationEnvironment new platform: NativizationPlatform aarch64_darwin.
-	nativizer := OptimizingNativizer new environment: environment; method: aCompiledMethod; yourself.
-	nativizer decompose; inferTypes; fragmentInstructions; removeRedundantCode.
-	count := 0.
-	nativizer firstBlock instructionsWithSuccessorsDo: [:instruction |
-		(instruction isPrimitiveOperation and: [instruction name == #_basicULongAt:])
-			ifTrue: [count := count + 1]].
-	^count
 ]
 
 { #category : #snippets }
@@ -68,7 +77,14 @@ OValueNumberingTest >> testComparisonsPrecedeBranches [
 { #category : #tests }
 OValueNumberingTest >> testSendsKillLoads [
 	| twice around |
-	twice := self loadsLeftIn: self class >> #loadsTwice:.
-	around := self loadsLeftIn: self class >> #loadsAround:.
+	twice := self count: #_basicULongAt: leftIn: self class >> #loadsTwice:.
+	around := self count: #_basicULongAt: leftIn: self class >> #loadsAround:.
 	self assert: twice equals: 1; assert: around equals: 2
+]
+
+{ #category : #tests }
+OValueNumberingTest >> testStoresKillLoads [
+	| loads |
+	loads := self count: #_byteAt: leftIn: self class >> #load:afterStoreInto:.
+	self assert: loads equals: 2
 ]
