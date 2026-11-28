@@ -231,8 +231,6 @@ OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toBindSite: a
 	| site write |
 	site := self bindSiteFor: aString.
 	write := OMessageSend receiver: site selector: #value: arguments: {aWriteVariable source}.
-	site addUse: write at: #receiver.
-	aWriteVariable source addUse: write at: 1.
 	^aWriteVariable beforeInsert: site; dissolveReplacingWith: write
 ]
 
@@ -287,8 +285,6 @@ OptimizingVariableBinder >> rememberAfter: anInstruction [
 		receiver: value
 		selector: #_holdRefererIfNeeded:
 		arguments: {holder}.
-	value addUse: barrier at: #receiver.
-	holder addUse: barrier at: 1.
 	anInstruction afterInsert: barrier
 ]
 
@@ -335,7 +331,6 @@ OptimizingVariableBinder >> resolve: aReadVariable asBindSite: aString [
 	| site read |
 	site := self bindSiteFor: aString.
 	read := OMessageSend receiver: site selector: #value arguments: #().
-	site addUse: read at: #receiver.
 	^aReadVariable beforeInsert: site; dissolveReplacingWith: read
 ]
 

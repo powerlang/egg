@@ -386,7 +386,6 @@ OptimizingBlockInliner >> negate: closure [
 	| value not |
 	value := closure lastValue.
 	not := OMessageSend receiver: value selector: #not arguments: #().
-	value addUse: not at: #receiver.
 	closure lastBlock add: not
 ]
 
@@ -415,11 +414,7 @@ OptimizingBlockInliner >> performInlinerFor: messageSend in: block [
 
 { #category : #private }
 OptimizingBlockInliner >> send: selector to: receiver with: argument [
-	| send |
-	send := OMessageSend receiver: receiver selector: selector arguments: {argument}.
-	receiver addUse: send at: #receiver.
-	argument addUse: send at: 1.
-	^send
+	^OMessageSend receiver: receiver selector: selector arguments: {argument}
 ]
 
 { #category : #unclassified }

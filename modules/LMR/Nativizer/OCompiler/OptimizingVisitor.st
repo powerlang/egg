@@ -171,10 +171,6 @@ OptimizingVisitor >> send: aMessageNode to: anInstruction [
 		selector: aMessageNode selector value asSymbol
 		arguments: arguments.
 	aMessageNode receiver isSuper ifTrue: [send beSuperFrom: classBinding].
-	anInstruction addUse: send at: #receiver.
-	arguments
-		withIndexDo: [:argument :i | argument isInstruction
-			ifTrue: [argument addUse: send at: i]].
 	block add: send.
 	^send
 ]
@@ -183,8 +179,6 @@ OptimizingVisitor >> send: aMessageNode to: anInstruction [
 OptimizingVisitor >> send: aSymbol to: receiver with: arguments [
 	| send |
 	send := OMessageSend receiver: receiver selector: aSymbol arguments: arguments.
-	receiver addUse: send at: #receiver.
-	arguments withIndexDo: [:argument :i | argument addUse: send at: i].
 	currentBlock add: send.
 	^send
 ]
