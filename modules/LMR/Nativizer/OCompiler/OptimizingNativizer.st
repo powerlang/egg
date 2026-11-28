@@ -152,6 +152,11 @@ OptimizingNativizer >> fragmentInstructions [
 ]
 
 { #category : #unclassified }
+OptimizingNativizer >> inferTypes [
+	OptimizingTypeInference new method: method; inferFrom: firstBlock
+]
+
+{ #category : #unclassified }
 OptimizingNativizer >> initialize [
 	checkedSelectors := #().
 	inlinedMethods := self defaultInlinedMethods
@@ -212,6 +217,7 @@ OptimizingNativizer >> nativize [
 	| allocation |
 	self
 		decompose;
+		inferTypes;
 		fragmentInstructions;
 		simplifyCFG;
 		removeRedundantCode;
