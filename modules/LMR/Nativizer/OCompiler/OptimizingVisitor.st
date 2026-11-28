@@ -132,12 +132,7 @@ OptimizingVisitor >> insertReturnSelf [
 	| receiver frame instruction |
 	receiver := firstBlock firstInstruction next.
 	frame := firstBlock firstInstruction.
-	instruction := OReturn new
-		source: receiver;
-		frame: frame;
-		argumentsCount: argumentsCount.
-	receiver addUse: instruction at: #source.
-	frame addUse: instruction at: #frame.
+	instruction := OReturn source: receiver frame: frame argumentsCount: argumentsCount.
 	currentBlock add: instruction.
 	^instruction
 ]
@@ -278,12 +273,7 @@ OptimizingVisitor >> visitReturn: aReturnNode [
 	| source frame instruction |
 	source := aReturnNode expression acceptVisitor: self.
 	frame := firstBlock firstInstruction.
-	instruction := OReturn new
-		source: source;
-		frame: frame;
-		argumentsCount: argumentsCount.
-	source addUse: instruction at: #source.
-	frame addUse: instruction at: #frame.
+	instruction := OReturn source: source frame: frame argumentsCount: argumentsCount.
 	currentBlock add: instruction.
 	^instruction
 ]

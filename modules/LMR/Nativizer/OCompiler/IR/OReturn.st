@@ -14,6 +14,22 @@ Class {
 	#category : #IR
 }
 
+{ #category : #'instance creation' }
+OReturn class >> source: anInstruction frame: anotherInstruction argumentsCount: anInteger [
+	^self new
+		source: anInstruction;
+		frame: anotherInstruction;
+		argumentsCount: anInteger;
+		addUses;
+		yourself
+]
+
+{ #category : #private }
+OReturn >> addUses [
+	source addUse: self at: #source.
+	frame addUse: self at: #frame
+]
+
 { #category : #unclassified }
 OReturn >> argumentsCount [
 	^argumentsCount
