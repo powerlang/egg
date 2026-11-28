@@ -38,6 +38,11 @@ OTypeSnippets >> oneOrNil: aBoolean [
 ]
 
 { #category : #snippets }
+OTypeSnippets >> pointer: anObject [
+	^anObject _asPointer
+]
+
+{ #category : #snippets }
 OTypeSnippets >> receiver [
 	^self
 ]

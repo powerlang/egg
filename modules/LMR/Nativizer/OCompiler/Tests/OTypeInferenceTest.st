@@ -54,6 +54,13 @@ OTypeInferenceTest >> testNative [
 ]
 
 { #category : #tests }
+OTypeInferenceTest >> testPointer [
+	| type |
+	type := self typeReturnedBy: OTypeSnippets >> #pointer:.
+	self assert: type equals: OType smallInteger
+]
+
+{ #category : #tests }
 OTypeInferenceTest >> testReceiver [
 	| type snippets |
 	type := self typeReturnedBy: OTypeSnippets >> #receiver.

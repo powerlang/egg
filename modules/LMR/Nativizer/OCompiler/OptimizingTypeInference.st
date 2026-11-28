@@ -75,10 +75,10 @@ OptimizingTypeInference >> initialize [
 	boolean := OType classes: {Boolean}.
 	native := OType native.
 	operations := Dictionary new.
-	#(+ - * // \\ & bitAnd: bitOr: bitShift: _asSmallInteger _basicFlags _byteAt: _largeSize _smallSize)
+	#(+ - * // \\ & bitAnd: bitOr: bitShift: _asPointer _asSmallInteger _basicFlags _byteAt: _largeSize _smallSize)
 		do: [:name | operations at: name put: integer].
 	#(< <= = == != >= > _isSmallInteger) do: [:name | operations at: name put: boolean].
-	#(_asNative _asPointer _basicULongAt:) do: [:name | operations at: name put: native]
+	#(_asNative _basicULongAt:) do: [:name | operations at: name put: native]
 ]
 
 { #category : #accessing }
