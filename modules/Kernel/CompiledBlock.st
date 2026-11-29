@@ -6,11 +6,9 @@
 
 Class {
 	#name : #CompiledBlock,
-	#superclass : #Object,
+	#superclass : #CompiledCode,
 	#type : #variable,
 	#instVars : [
-		'format',
-		'optimizedCode',
 		'method'
 	],
 	#classVars : [
@@ -152,16 +150,6 @@ CompiledBlock >> environmentCount: anInteger [
 	format := format bitsAt: EnvCount put: anInteger
 ]
 
-{ #category : #accessing }
-CompiledBlock >> format [
-	^format
-]
-
-{ #category : #accessing }
-CompiledBlock >> format: anInteger [
-	format := anInteger
-]
-
 { #category : #testing }
 CompiledBlock >> hasMethodEnvironment [
 	^self size >= 2 and: [(self at: 2) notNil]
@@ -172,12 +160,6 @@ CompiledBlock >> hasReceiver [
 	| index |
 	index := Closure receiverIndex.
 	^self size >= index andNot: [(self at: index) isNil]
-]
-
-{ #category : #accessing }
-CompiledBlock >> initialize [
-	super initialize.
-	format := 0
 ]
 
 { #category : #accessing }
@@ -237,11 +219,6 @@ CompiledBlock >> method: aCompiledMethod [
 { #category : #services }
 CompiledBlock >> newClosure [
 	^Closure newFrom: self
-]
-
-{ #category : #comparing }
-CompiledBlock >> optimizedCode [
-	^optimizedCode
 ]
 
 { #category : #comparing }
