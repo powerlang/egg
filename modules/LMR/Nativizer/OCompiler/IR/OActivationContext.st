@@ -9,7 +9,6 @@ Class {
 	#instVars : [
 		'hasFrame',
 		'spills',
-		'minimumSpills',
 		'storesPreviousSelf',
 		'loadsOwnNativeCode',
 		'keepsEnvironment'
@@ -64,18 +63,12 @@ OActivationContext >> initialize [
 	storesPreviousSelf := false.
 	loadsOwnNativeCode := false.
 	keepsEnvironment := false.
-	spills := 0.
-	minimumSpills := 0
+	spills := 0
 ]
 
 { #category : #testing }
 OActivationContext >> keepsEnvironment [
 	^keepsEnvironment
-]
-
-{ #category : #accessing }
-OActivationContext >> minimumSpills: anInteger [
-	minimumSpills := anInteger
 ]
 
 { #category : #accessing }
@@ -85,7 +78,7 @@ OActivationContext >> savesPreviousSelf [
 
 { #category : #accessing }
 OActivationContext >> spills [
-	^spills max: minimumSpills
+	^spills
 ]
 
 { #category : #accessing }

@@ -12,7 +12,7 @@ Class {
 { #category : #tests }
 OFrameMapperTest >> testMapsSlots [
 	| record block object native store send load mapper expected |
-	record := OActivationContext new spills: 1; minimumSpills: 2; yourself.
+	record := OActivationContext new spills: 2; yourself.
 	block := OBasicBlock new.
 	object := OLoadConstant valued: 1.
 	native := OLoadConstant valued: 2.
