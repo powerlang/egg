@@ -328,12 +328,11 @@ OptimizingRegisterAllocator >> insertLoadBefore: use at: block changing: operand
 ]
 
 { #category : #unclassified }
-OptimizingRegisterAllocator >> insertPop: anInstruction to: register after: messageSend [
-	| pop range |
+OptimizingRegisterAllocator >> insertPop: aLiveRange to: register after: messageSend [
+	| pop |
 	pop := OUnaryOperation receiver: nil name: #pop.
 	messageSend afterInsert: pop.
-	range := self unifiedLiveRangeOf: anInstruction.
-	liveRanges at: pop put: range.
+	liveRanges at: pop put: aLiveRange.
 	allocation at: pop put: register
 ]
 
@@ -427,6 +426,11 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 ]
 
 { #category : #unclassified }
+OptimizingRegisterAllocator >> reload: anOperand [
+	self insertLoadBefore: anOperand instruction at: nil changing: anOperand
+]
+
+{ #category : #unclassified }
 OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
 	| result clobbered saved receiver spillPoint |
 	result := allocation at: messageSend ifAbsent: nil.
@@ -442,7 +446,7 @@ OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
 	clobbered do: [:assoc | 
 		self
 			insertPush: assoc value anyDefinition before: spillPoint;
-			insertPop: assoc value anyDefinition to: assoc key after: messageSend].
+			insertPop: assoc value to: assoc key after: messageSend].
 	receiver := allocation at: messageSend receiver.
 	receiver == abi regR
 		ifFalse: [self insertCopyToR: messageSend receiver before: messageSend].
@@ -477,10 +481,7 @@ OptimizingRegisterAllocator >> splitRange: aLiveRange [
 	real := self unifiedLiveRangeOfRange: aLiveRange.
 	real definitionsWithBlocksDo: [:definition :block | 
 		definition allUses
-			do: [:operand | self
-				insertLoadBefore: operand instruction
-				at: nil
-				changing: operand].
+			do: [:operand | self reload: operand].
 		self insertStoreAfter: definition at: block]
 ]
 
