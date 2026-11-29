@@ -1028,6 +1028,27 @@ LauncherTestsModule >> holdsAcrossCollections [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> keepsNativesAcrossCollections [
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	^self holdsNativeAcrossCollection
+]
+
+{ #category : #private }
+LauncherTestsModule >> holdsNativeAcrossCollection [
+	"an optimized frame maps the native, so the GC must leave it as it was"
+	| young address native kept mapped |
+	young := Array with: 42.
+	address := young _asPointer.
+	native := address _asNative.
+	Memory current collectYoung.
+	kept := native _asObject _asPointer = address.
+	mapped := self callerSite frameMap notNil.
+	^kept == mapped ifTrue: [42] ifFalse: [0]
+]
+
+{ #category : #entries }
 LauncherTestsModule >> keepsSpillsBesideEnvironment [
 	<callback: slong ()>
 	self startFFI.

@@ -23,7 +23,8 @@
     byte is deadSlot, objectSlot or nativeSlot, answered by the class.
     OFrameMapper builds the maps when a method is optimized,
     OptimizingCodeEmitter stores each one in the SendSite it emits, and the
-    GC frame walk will read them; the map answers no queries yet.
+    GC frame walk (ProcessLMRStack>>slotsOf:above:do:) asks each map
+    holdsObjectAt: for the slots it must scan.
 "
 
 Class {
@@ -46,4 +47,10 @@ FrameMap class >> nativeSlot [
 { #category : #accessing }
 FrameMap class >> objectSlot [
 	^1
+]
+
+{ #category : #queries }
+FrameMap >> holdsObjectAt: anInteger [
+	"slots past the map hold the arguments of the send, always objects"
+	^anInteger > self size or: [(self at: anInteger) = self class objectSlot]
 ]

@@ -100,6 +100,13 @@ ProcessLMRStack >> callerOf: frame [
 	^(frame _asObject _basicAt: 1) _asPointer
 ]
 
+{ #category : #private }
+ProcessLMRStack >> frameMapCalling: frame [
+	| site |
+	site := self sendSiteCalling: frame.
+	^site ifNotNil: [site frameMap]
+]
+
 { #category : #enumerating }
 ProcessLMRStack >> framesDo: aBlock [
 	| suspended |
@@ -115,7 +122,7 @@ ProcessLMRStack >> framesFrom: top do: aBlock [
 	| frame caller |
 	frame := top.
 	[(caller := self callerOf: frame) = 0] whileFalse: [
-		self slotsFrom: frame + (SlotSize * 2) _asPointer to: caller do: aBlock.
+		self slotsOf: caller above: frame do: aBlock.
 		frame := caller]
 ]
 
@@ -175,6 +182,24 @@ ProcessLMRStack >> slotsFrom: start to: end do: aBlock [
 		ifFalse: [0 to: count - 1 do: [:i | aBlock value: start + (i * SlotSize) _asPointer value: 1]]
 ]
 
+{ #category : #enumerating }
+ProcessLMRStack >> slotsFrom: start to: end mapped: aFrameMap do: aBlock [
+	| count |
+	count := end - start // SlotSize _asPointer.
+	0 to: count - 1 do: [:i |
+		(aFrameMap holdsObjectAt: count - i)
+			ifTrue: [aBlock value: start + (i * SlotSize) _asPointer value: 1]]
+]
+
+{ #category : #enumerating }
+ProcessLMRStack >> slotsOf: caller above: frame do: aBlock [
+	| start map |
+	start := frame + (SlotSize * 2) _asPointer.
+	map := self frameMapCalling: frame.
+	map ifNil: [^self slotsFrom: start to: caller do: aBlock].
+	self slotsFrom: start to: caller mapped: map do: aBlock
+]
+
 { #category : #reifying }
 ProcessLMRStack >> reify [
 	^Context fromStack: self
@@ -210,7 +235,7 @@ ProcessLMRStack >> stackAt: frame top: callee [
 
 { #category : #reifying }
 ProcessLMRStack >> returnPcAt: frame [
-	^nil
+	^((frame + SlotSize _asPointer) _asObject _basicAt: 1) _asSmallInteger
 ]
 
 { #category : #reifying }
@@ -218,7 +243,7 @@ ProcessLMRStack >> sendSiteCalling: frame [
 	| code return |
 	code := self slot: CodeSlot below: (self callerOf: frame).
 	code isNativeCode ifFalse: [^nil].
-	return := ((frame + SlotSize _asPointer) _asObject _basicAt: 1) _asSmallInteger.
+	return := self returnPcAt: frame.
 	^code sendSiteReturningTo: return - code nativeCodeAddress
 ]
 

@@ -120,6 +120,7 @@ NativeCode >> printOn: aStream [
 { #category : #services }
 NativeCode >> sendSiteReturningTo: offset [
 	| index site |
+	offset > machineCode size ifTrue: [^nil].
 	index := SendSequence current literalIndexOfSendReturningTo: offset in: machineCode.
 	index isNil ifTrue: [^nil].
 	site := self at: index - self class instSize ifAbsent: nil.

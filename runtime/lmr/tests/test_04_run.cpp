@@ -636,6 +636,15 @@ TEST_CASE("values a method keeps across collections survive them", "[run]")
     REQUIRE(launcher.run("keepsSpillsAcrossCollections") == 30);
 }
 
+TEST_CASE("a native a method keeps across a collection stays as it was", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsNativesAcrossCollections") == 42);
+}
+
 TEST_CASE("values a method with blocks keeps across collections survive them", "[run]")
 {
     lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
