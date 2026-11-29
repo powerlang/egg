@@ -309,7 +309,6 @@ OBasicBlock >> inline: inlined replacing: aMessageSend [
 	return dissolve.
 	inlined hasSuccessors ifTrue: [
 		join := self splitAfter: aMessageSend.
-		join addPredecessor: last.
 		last endWithJumpTo: join].
 	inlined moveAllTo: self after: aMessageSend.
 	aMessageSend dissolve.

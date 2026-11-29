@@ -130,12 +130,20 @@ OBlockParameter >> remove [
 	basicBlock := nil
 ]
 
+{ #category : #private }
+OBlockParameter >> removeArgumentFrom: removed [
+	| jump arguments |
+	jump := self jumpFrom: removed.
+	arguments := jump argumentsTo: basicBlock.
+	arguments removeIndex: self index
+]
+
 { #category : #unclassified }
 OBlockParameter >> removeBlock: removed [
 	| last |
 	(self atOperand: removed) removeUse: self at: removed.
-	self atOperand: removed put: nil.
-	self predecessors size = 1 ifFalse: [^self].
+	self predecessors size = 1 ifFalse: [^self atOperand: removed put: nil].
+	self removeArgumentFrom: removed.
 	last := self atOperand: self predecessors first.
 	self replaceAllUsesWith: last; dissolve
 ]

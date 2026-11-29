@@ -75,6 +75,39 @@ OValueNumberingTest >> testComparisonsPrecedeBranches [
 ]
 
 { #category : #tests }
+OValueNumberingTest >> testFoldedBranchesDropParameters [
+	| entry left right join condition branch one two three four |
+	entry := OBasicBlock new.
+	left := OBasicBlock new.
+	right := OBasicBlock new.
+	join := OBasicBlock new.
+	condition := OLoadConstant valued: true.
+	branch := OJumpFalse variable: condition target: right implicitTarget: left.
+	entry
+		add: condition;
+		add: branch.
+	left addPredecessor: entry.
+	right addPredecessor: entry.
+	one := OLoadConstant valued: 1.
+	two := OLoadConstant valued: 2.
+	three := OLoadConstant valued: 3.
+	four := OLoadConstant valued: 4.
+	left
+		add: one;
+		add: two;
+		endWithJumpTo: join.
+	right
+		add: three;
+		add: four;
+		endWithJumpTo: join.
+	join
+		newParameterWith: {one. three};
+		newParameterWith: {two. four}.
+	entry lastInstruction replaceWithUnconditional: true in: entry.
+	self assert: join parameters isEmpty
+]
+
+{ #category : #tests }
 OValueNumberingTest >> testSendsKillLoads [
 	| twice around |
 	twice := self count: #_basicULongAt: leftIn: self class >> #loadsTwice:.
