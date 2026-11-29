@@ -5,6 +5,9 @@
  */
 
 #include <dlfcn.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include <cstring>
 
 
 #include "../FFIGlue.h"
@@ -25,6 +28,18 @@ uintptr_t Egg::LoaderHandle() {
 extern "C" __attribute__((visibility("default"), used)) void egg_flush_icache(void* start, size_t size)
 {
     __builtin___clear_cache((char*)start, (char*)start + size);
+}
+
+extern "C" __attribute__((visibility("default"), used)) int egg_patch_code(void* address, const void* bytes, size_t size)
+{
+    auto page = (uintptr_t)sysconf(_SC_PAGESIZE);
+    auto start = (uintptr_t)address & ~(page - 1);
+    auto end = ((uintptr_t)address + size + page - 1) & ~(page - 1);
+    if (mprotect((void*)start, end - start, PROT_READ | PROT_WRITE) != 0)
+        return -1;
+    std::memcpy(address, bytes, size);
+    __builtin___clear_cache((char*)address, (char*)address + size);
+    return mprotect((void*)start, end - start, PROT_READ | PROT_EXEC);
 }
 
 const char* Egg::PlatformName() {

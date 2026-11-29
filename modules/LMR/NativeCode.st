@@ -47,6 +47,11 @@ NativeCode >> bytes [
 	^machineCode
 ]
 
+{ #category : #testing }
+NativeCode >> canBeInvalidated [
+	^machineCode size >= BailOutJump current bytes size
+]
+
 { #category : #accessing }
 NativeCode >> code [
 	^machineCode
@@ -85,6 +90,12 @@ NativeCode >> entryPoint [
 { #category : #comparing }
 NativeCode >> hash [
 	^self basicHash
+]
+
+{ #category : #services }
+NativeCode >> invalidate [
+	"send sites that cached this code still jump here; make them bail out to the code the method has now"
+	^Kernel host patchCode: machineCode _oop with: BailOutJump current bytes
 ]
 
 { #category : #testing }

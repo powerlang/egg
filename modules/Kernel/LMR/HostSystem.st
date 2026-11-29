@@ -191,6 +191,11 @@ LMRHostSystem >> makeExecutable: address size: size [
 	^LibC module os makeExecutable: address size: size
 ]
 
+{ #category : #memory }
+LMRHostSystem >> patchCode: address with: aByteArray [
+	^LibC module os patchCode: address with: aByteArray
+]
+
 { #category : #linkage }
 LMRHostSystem >> symbolFinder [
 	^HostLinkage at: LinkageSymbolFinder

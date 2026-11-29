@@ -1278,3 +1278,32 @@ LauncherTestsModule >> startFFI [
 	Kernel host startUp.
 	^ExternalLibrary module
 ]
+
+{ #category : #entries }
+LauncherTestsModule >> bailsOutOfInvalidatedCode [
+	| method old before |
+	<callback: slong ()>
+	self startFFI.
+	method := self class >> #answerSeven.
+	old := method optimizedCode.
+	old canBeInvalidated ifFalse: [^1].
+	before := self callAnswerSeven.
+	method optimizedCode: (self class >> #answerEight) optimizedCode.
+	old invalidate ifFalse: [^2].
+	^before * 10 + self callAnswerSeven
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerEight [
+	^(Array new: 8) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerSeven [
+	^(Array new: 7) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> callAnswerSeven [
+	^self answerSeven
+]

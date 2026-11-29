@@ -59,7 +59,7 @@ LMRModule >> globals [
 { #category : #spec }
 LMRModule >> imports [
 	^{
-		#Kernel -> #(ByteArray Ephemeron IdentityDictionary IdentitySet KernelModule LinkedCollection ProcessLMRStack ProcessStack ProtoObject SequenceableCollection WeakArray WeakIdentitySet WordSize WordSizeShift Processor).
+		#Kernel -> #(ByteArray CompiledMethod Ephemeron IdentityDictionary IdentitySet KernelModule LinkedCollection ProcessLMRStack ProcessStack ProtoObject SequenceableCollection WeakArray WeakIdentitySet WordSize WordSizeShift Processor).
 		#'Kernel.LMR' -> #(LMRProtoObject)
 	}
 ] 
@@ -126,6 +126,7 @@ LMRModule >> justLoaded [
 	OSMemory initializeCurrent.
 	Memory initializeConstants.
 	SendSite initialize.
+	BailOutJump initializeFor: Kernel host platformName.
 	SendSequence initializeFor: Kernel host platformName.
 	GlobalDispatchCache initialize.
 	self initializeMemory.

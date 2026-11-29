@@ -88,6 +88,11 @@ PosixModule >> makeExecutable: address size: size [
 	^result = 0
 ]
 
+{ #category : #memory }
+PosixModule >> patchCode: address with: aByteArray [
+	^(ExternalLibrary module loader dl patchCode: address with: aByteArray size: aByteArray size) = 0
+]
+
 { #category : #testing }
 PosixModule >> runsOnMac [
 	^Kernel host platformName endsWith: 'darwin'

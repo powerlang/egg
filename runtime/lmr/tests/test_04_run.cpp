@@ -783,3 +783,12 @@ TEST_CASE("a method runs its code when its primitive fails", "[run]")
     launcher.relocate();
     REQUIRE(launcher.run("runsPrimitiveFailureCode") == 42);
 }
+
+TEST_CASE("send sites that cached invalidated code bail out to the method's new code", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("bailsOutOfInvalidatedCode") == 78);
+}
