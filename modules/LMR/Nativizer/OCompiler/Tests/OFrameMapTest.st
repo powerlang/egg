@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : #snippets }
+OFrameMapTest >> dropsReceiver: anObject [
+	anObject bar foo.
+	^nil
+]
+
+{ #category : #snippets }
 OFrameMapTest >> joins: anObject with: aBoolean [
 	| joined a b c d e f g h i j k |
 	joined := aBoolean ifTrue: [anObject _basicAt: 1] ifFalse: [anObject _basicAt: 2].
@@ -48,6 +54,12 @@ OFrameMapTest >> keepsNative: anObject [
 	^native _asObject
 ]
 
+{ #category : #snippets }
+OFrameMapTest >> keepsReceiver: anObject [
+	anObject bar foo: 3.
+	^nil
+]
+
 { #category : #private }
 OFrameMapTest >> map: selector of: nativizer [
 	| code site |
@@ -69,6 +81,13 @@ OFrameMapTest >> nativizerFor: aCompiledMethod [
 		messageLinker: linker;
 		method: aCompiledMethod;
 		yourself
+]
+
+{ #category : #private }
+OFrameMapTest >> objectSlotsAt: selector of: nativizer [
+	| map |
+	map := self map: selector of: nativizer.
+	^map occurrencesOf: FrameMap objectSlot
 ]
 
 { #category : #snippets }
@@ -153,4 +172,14 @@ OFrameMapTest >> testSavedRegisters [
 	self
 		assert: (saved includes: FrameMap objectSlot);
 		assert: (saved includes: FrameMap nativeSlot)
+]
+
+{ #category : #tests }
+OFrameMapTest >> testStateKeepsValue [
+	| dropped kept before after |
+	dropped := self nativizerFor: OFrameMapTest >> #dropsReceiver:.
+	kept := self nativizerFor: OFrameMapTest >> #keepsReceiver:.
+	before := self objectSlotsAt: #foo of: dropped.
+	after := self objectSlotsAt: #foo: of: kept.
+	self assert: after equals: before + 1
 ]

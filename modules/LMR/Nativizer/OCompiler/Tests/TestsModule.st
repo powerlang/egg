@@ -12,7 +12,7 @@ Class {
 { #category : #spec }
 TestsModule >> imports [
 	^{
-		#Kernel -> #(Association Boolean Error IdentityDictionary OrderedCollection SmallInteger String UndefinedObject).
+		#Kernel -> #(Association Boolean Dictionary Error IdentityDictionary OrderedCollection SmallInteger String UndefinedObject).
 		#LMR -> #(AMD64SendSequence ARM64SendSequence FrameMap NativeCode SendSite WatchedAssociation).
 		#'LMR.Nativizer' -> #(CompositeMessageLinker InlineMessageLinker LookupLinker NativizationEnvironment NativizationPlatform).
 		#'LMR.Nativizer.OCompiler' -> #(OAddressRematerializer OFrameMapper OFrameSegmenter OptimizingNativizer OSpillLiveness).
@@ -23,7 +23,7 @@ TestsModule >> imports [
 
 { #category : #main }
 TestsModule >> main: anArray [
-	{OAddressRematerializerTest. OAssumptionTest. OBlockInlinerTest. OExactSendTest. OFrameMapTest. OFrameMapperTest. OFrameSegmenterTest. OMarkBitTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeInferenceTest. OTypeTest. OValueNumberingTest. ResumePointsTest} do: [:test | | result |
+	{OAddressRematerializerTest. OAssumptionTest. OBlockInlinerTest. OExactSendTest. OFrameMapTest. OFrameMapperTest. OFrameSegmenterTest. OFrameStateTest. OMarkBitTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeInferenceTest. OTypeTest. OValueNumberingTest. ResumePointsTest} do: [:test | | result |
 		result := test buildTestSuite run.
 		Kernel log: test name , ': ' , result printString , String cr]
 ]

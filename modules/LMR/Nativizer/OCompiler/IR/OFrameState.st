@@ -28,6 +28,8 @@
     slots of spilled ones live at the send. A state reads a spilled value
     from its slot, so it never needs it in a register (needsRegister). A
     send without a frame state holds an empty one (isEmpty).
+    OptimizingVisitor creates the state of each send with its environment
+    and operand stack.
 "
 
 Class {
@@ -111,6 +113,16 @@ OFrameState >> removeUses [
 { #category : #accessing }
 OFrameState >> send: aMessageSend [
 	send := aMessageSend
+]
+
+{ #category : #accessing }
+OFrameState >> sendId [
+	^sendId
+]
+
+{ #category : #accessing }
+OFrameState >> stack [
+	^values allButFirst: self localCount
 ]
 
 { #category : #accessing }
