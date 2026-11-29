@@ -481,16 +481,6 @@ TemplateJIT >> emitSendOf: anSMessage super: aBoolean [
 ]
 
 { #category : #services }
-TemplateJIT >> inlinesBinary: anSMessage [
-	| selector |
-	anSMessage receiver isSuper ifTrue: [ ^ false ].
-	anSMessage arguments size = 1 ifFalse: [ ^ false ].
-	selector := anSMessage selector.
-	selector isSymbol ifFalse: [ selector := method at: selector ].
-	^ BinaryMessageNativizer inlinedSelectors includes: selector
-]
-
-{ #category : #services }
 TemplateJIT >> emitWriteBarrier [
 	method isFrameless ifTrue: [^self emitWriteBarrierInFramelessMethod].
 	self emitWriteBarrierInFramedMethod
@@ -983,7 +973,7 @@ TemplateJIT >> visitMessage: anSMessage [
 	| receiver |
 	anSMessage isInlined
 		ifTrue: [ ^ self visitInlinedMessage: anSMessage ].
-	(anSMessage isOptimized or: [ self inlinesBinary: anSMessage ])
+	anSMessage isOptimized
 		ifTrue: [ ^ self visitOptimizedMessage: anSMessage ].
 	receiver := anSMessage receiver.
 	(receiver isIdentifier and: [ receiver isSelfOrSuper ])

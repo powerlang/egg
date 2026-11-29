@@ -209,11 +209,6 @@ BinaryMessageNativizer >> inlineLessThan [
 			assembler jumpTo: done ]
 ]
 
-{ #category : #accessing }
-BinaryMessageNativizer class >> inlinedSelectors [
-	^ #(== = + - < <= > >= bitAnd: bitOr: bitXor: & |)
-]
-
 { #category : #private }
 BinaryMessageNativizer >> inlineMessage [
 	| selector s |

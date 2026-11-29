@@ -26,6 +26,11 @@ SMessage class >> new [
 
 ]
 
+{ #category : #accessing }
+SMessage class >> optimizedSelectors [
+	^#(== = + - < <= > >= bitAnd: bitOr: bitXor: & |)
+]
+
 { #category : #printing }
 SMessage >> acceptVisitor: visitor [
 	^visitor visitMessage: self
@@ -92,6 +97,13 @@ SMessage >> isInlined [
 { #category : #printing }
 SMessage >> isMessage [
 	^true
+]
+
+{ #category : #testing }
+SMessage >> isOptimized [
+	^receiver isSuper not
+		and: [arguments size = 1
+		and: [self class optimizedSelectors includes: selector]]
 ]
 
 { #category : #printing }
