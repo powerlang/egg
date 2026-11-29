@@ -5,7 +5,7 @@
 
 Class {
 	#name : #NativeCode,
-	#superclass : #Object,
+	#superclass : #Array,
 	#type : #variable,
 	#instVars : [
 		'machineCode',
@@ -25,6 +25,11 @@ NativeCode class >> withAll: aCollection [
 	nc := self new: aCollection size.
 	aCollection withIndexDo: [:elem :i | nc basicAt: i put: elem].
 	^nc
+]
+
+{ #category : #comparing }
+NativeCode >> = anObject [
+	^self == anObject
 ]
 
 { #category : #accessing }
@@ -77,6 +82,11 @@ NativeCode >> entryPoint [
 	^machineCode oop
 ]
 
+{ #category : #comparing }
+NativeCode >> hash [
+	^self basicHash
+]
+
 { #category : #testing }
 NativeCode >> isNativeCode [
 	^true
@@ -102,8 +112,17 @@ NativeCode >> newEnvironment: anInteger [
 	^Array new: anInteger
 ]
 
-{ #category : #private }
-NativeCode >> sendSites [
-	^self select: [:obj | obj class == SendSite]
+{ #category : #printing }
+NativeCode >> printOn: aStream [
+	aStream nextPutAll: self class name withArticle
 ]
 
+{ #category : #private }
+NativeCode >> sendSites [
+	^self select: [:literal | literal class == SendSite]
+]
+
+{ #category : #accessing }
+NativeCode >> species [
+	^Array
+]
