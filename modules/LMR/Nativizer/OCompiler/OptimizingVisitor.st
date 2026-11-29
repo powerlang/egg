@@ -12,7 +12,8 @@ Class {
 		'isReceiver',
 		'argumentsCount',
 		'classBinding',
-		'environment'
+		'environment',
+		'sendIds'
 	],
 	#pools : [
 		'ClosureElementTypes'
@@ -157,7 +158,7 @@ OptimizingVisitor >> read: aBinding [
 
 { #category : #unclassified }
 OptimizingVisitor >> send: aMessageNode to: anInstruction [
-	| arguments send block |
+	| arguments send block id |
 	block := currentBlock.
 	arguments := aMessageNode arguments
 		collect: [:node | node acceptVisitor: self].
@@ -165,6 +166,8 @@ OptimizingVisitor >> send: aMessageNode to: anInstruction [
 		receiver: anInstruction
 		selector: aMessageNode selector value asSymbol
 		arguments: arguments.
+	id := sendIds at: aMessageNode.
+	send sendId: id.
 	aMessageNode receiver isSuper ifTrue: [send beSuperFrom: classBinding].
 	block add: send.
 	^send
@@ -256,6 +259,7 @@ OptimizingVisitor >> visitMethod: aMethodNode [
 	self insertDefineArgument: #activationRecord; insertDefineArgument: #self.
 	argumentsCount := aMethodNode compiledCode argumentCount.
 	classBinding := aMethodNode compiledCode classBinding.
+	sendIds := aMethodNode sendIds.
 	1 to: argumentsCount do: [:i | self insertDefineArgument: ('arg', i printString) asSymbol].
 	self initializeEnvironmentFor: aMethodNode compiledCode.
 	self visitScript: aMethodNode.

@@ -17,6 +17,21 @@ ResumePointsTest >> nativizer [
 		newTemplateJIT
 ]
 
+{ #category : #private }
+ResumePointsTest >> optimizedSendIdsOf: aCompiledMethod [
+	| environment nativizer ids |
+	environment := NativizationEnvironment new platform: NativizationPlatform host.
+	nativizer := OptimizingNativizer new
+		environment: environment;
+		method: aCompiledMethod;
+		yourself.
+	nativizer decompose.
+	ids := OrderedCollection new.
+	nativizer firstBlock instructionsWithSuccessorsDo: [:inst |
+		inst isMessageSend ifTrue: [ids add: inst sendId]].
+	^ids
+]
+
 { #category : #snippets }
 ResumePointsTest >> sends: anObject [
 	^anObject foo bar + 1
@@ -48,4 +63,16 @@ ResumePointsTest >> testSendResumePoints [
 		assert: called asArray equals: #(#foo #bar);
 		assert: sends last pc < plus pc;
 		assert: plus depth equals: sends first depth
+]
+
+{ #category : #tests }
+ResumePointsTest >> testSendsKnowTheirIds [
+	| method nativizer points resumed ids |
+	method := self class >> #sends:.
+	nativizer := self nativizer.
+	nativizer nativize: method.
+	points := nativizer resumePoints.
+	resumed := points collect: [:point | point id].
+	ids := self optimizedSendIdsOf: method.
+	self assert: ids asArray equals: resumed asArray
 ]

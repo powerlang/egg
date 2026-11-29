@@ -11,7 +11,8 @@ Class {
 		'selector',
 		'arguments',
 		'classBinding',
-		'frameMap'
+		'frameMap',
+		'sendId'
 	],
 	#category : #IR
 }
@@ -149,6 +150,16 @@ OMessageSend >> selector [
 { #category : #unclassified }
 OMessageSend >> selector: aSymbol [
 	selector := aSymbol
+]
+
+{ #category : #accessing }
+OMessageSend >> sendId [
+	^sendId
+]
+
+{ #category : #accessing }
+OMessageSend >> sendId: number [
+	sendId := number
 ]
 
 { #category : #unclassified }
