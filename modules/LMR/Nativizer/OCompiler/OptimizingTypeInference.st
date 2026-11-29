@@ -77,8 +77,8 @@ OptimizingTypeInference >> initialize [
 	operations := Dictionary new.
 	#(+ - * // \\ & bitAnd: bitOr: bitShift: _asPointer _asSmallInteger _basicFlags _byteAt: _largeSize _smallSize)
 		do: [:name | operations at: name put: integer].
-	#(< <= = == != >= > _isSmallInteger) do: [:name | operations at: name put: boolean].
-	#(_asNative _basicULongAt:) do: [:name | operations at: name put: native]
+	#(< <= = == != >= > _hasBeenSeen _isSmallInteger) do: [:name | operations at: name put: boolean].
+	#(_asNative _basicULongAt: _markAddress _markMask) do: [:name | operations at: name put: native]
 ]
 
 { #category : #accessing }

@@ -1356,3 +1356,23 @@ LauncherTestsModule >> answerTen [
 LauncherTestsModule >> callAnswerNine [
 	^self answerNine
 ]
+
+{ #category : #entries }
+LauncherTestsModule >> setsMarks [
+	| marked unmarked |
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	marked := Array new: 1.
+	unmarked := Array new: 1.
+	^self mark: marked unmark: unmarked
+]
+
+{ #category : #private }
+LauncherTestsModule >> mark: marked unmark: unmarked [
+	marked _beSeen.
+	unmarked _beUnseen.
+	(marked _hasBeenSeen and: [unmarked _hasBeenSeen not]) ifFalse: [^1].
+	marked _beUnseen.
+	^marked _hasBeenSeen ifTrue: [2] ifFalse: [42]
+]

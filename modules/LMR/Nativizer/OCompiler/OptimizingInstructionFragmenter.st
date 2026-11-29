@@ -175,6 +175,24 @@ OptimizingInstructionFragmenter >> fragmentInstructionsOf: block [
 ]
 
 { #category : #unclassified }
+OptimizingInstructionFragmenter >> fragmentMark: instruction [
+	| receiver address mask |
+	receiver := instruction receiver.
+	address := OUnaryOperation receiver: receiver name: #_markAddress.
+	mask := OUnaryOperation receiver: receiver name: #_markMask.
+	instruction
+		beforeInsert: address;
+		beforeInsert: mask.
+	self replace: instruction withVariable: address with: mask
+]
+
+{ #category : #unclassified }
+OptimizingInstructionFragmenter >> fragmentMarkStore: instruction [
+	instruction replaceAllUsesWith: instruction receiver.
+	self fragmentMark: instruction
+]
+
+{ #category : #unclassified }
 OptimizingInstructionFragmenter >> fragmentNormalArgumentsIn: aBasicBlock [
 	| count argument position context |
 	count := 0.
@@ -356,6 +374,8 @@ OptimizingInstructionFragmenter >> initializeMessages [
 		at: #'>=' put: #BinaryCompare:;
 		at: #'>' put: #BinaryCompare:;
 		at: #'&' put: #And:;
+		at: #_beSeen put: #MarkStore:;
+		at: #_beUnseen put: #MarkStore:;
 		at: #_asNative put: #Unary:;
 		at: #_asObject put: #Unary:;
 		at: #_asPointer put: #Unary:;
@@ -370,6 +390,7 @@ OptimizingInstructionFragmenter >> initializeMessages [
 		at: #_basicAt:put: put: #Ternary:;
 		at: #_basicULongAt:put: put: #Ternary:;
 		at: #_objectAtOffset:put: put: #Ternary:;
+		at: #_hasBeenSeen put: #Mark:;
 		at: #_basicFlags put: #Unary:;
 		at: #_basicFlags: put: #BinaryNonCommutative:;
 		at: #_smallSize put: #Unary:;

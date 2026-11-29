@@ -101,7 +101,7 @@ OptimizingTwoAddressEnforcer >> visitBinaryWithVariable: instruction [
 	left == dest ifTrue: [^self].
 	(instruction name == #'-' and: [instruction checksOverflow]) ifTrue: [^self].
 	right == dest ifTrue: [
-		(#(< <= = == ~= != > >= _transferControlTo: _basicAt: _byteAt: _basicFlags: _smallSize: _extendedFlags:)
+		(#(< <= = == ~= != > >= _transferControlTo: _basicAt: _byteAt: _basicFlags: _smallSize: _extendedFlags: _hasBeenSeen)
 			includes: instruction name)
 			ifTrue: [^self].
 		instruction name == #'-'

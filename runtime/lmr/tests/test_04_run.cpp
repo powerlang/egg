@@ -810,3 +810,12 @@ TEST_CASE("reimporting a global sends the sites that cached assuming code to the
     launcher.relocate();
     REQUIRE(launcher.run("breaksImportedAssumptions") == 910);
 }
+
+TEST_CASE("a method sets, clears and reads the marks of objects", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("setsMarks") == 42);
+}

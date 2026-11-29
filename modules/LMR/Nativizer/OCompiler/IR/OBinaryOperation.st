@@ -43,7 +43,7 @@ OBinaryOperation >> atOperand: operandName put: instruction [
 
 { #category : #testing }
 OBinaryOperation >> canHaveSideEffects [
-	^#(_basicFlags: _largeSize: _smallSize: _transferControlTo:) includes: name
+	^#(_basicFlags: _beSeen _beUnseen _largeSize: _smallSize: _transferControlTo:) includes: name
 ]
 
 { #category : #testing }
@@ -80,7 +80,7 @@ OBinaryOperation >> negateOperation [
 
 { #category : #testing }
 OBinaryOperation >> readsMemory [
-	^#(_basicAt: _basicULongAt: _byteAt:) includes: name
+	^#(_basicAt: _basicULongAt: _byteAt: _hasBeenSeen) includes: name
 ]
 
 { #category : #unclassified }
