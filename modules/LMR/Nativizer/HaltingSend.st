@@ -6,5 +6,6 @@ Class {
 
 { #category : #nativizing }
 HaltingSend >> emitSend: aSymbol using: anAssembler [
-	anAssembler breakpoint
+	anAssembler breakpoint.
+	^nil
 ]

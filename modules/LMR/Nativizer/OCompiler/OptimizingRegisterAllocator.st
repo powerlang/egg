@@ -17,7 +17,8 @@ Class {
 		'usedOut',
 		'locals',
 		'currentBlock',
-		'firstBlock'
+		'firstBlock',
+		'frameMapper'
 	],
 	#category : #OCompiler
 }
@@ -240,6 +241,11 @@ OptimizingRegisterAllocator >> firstBlock: aBasicBlock [
 	firstBlock := aBasicBlock
 ]
 
+{ #category : #accessing }
+OptimizingRegisterAllocator >> frameMapper [
+	^frameMapper
+]
+
 { #category : #unclassified }
 OptimizingRegisterAllocator >> free: range [
 	| register |
@@ -259,7 +265,8 @@ OptimizingRegisterAllocator >> initialize [
 	unifiedLiveRanges := IdentityDictionary new.
 	expirations := IdentityDictionary new.
 	used := Dictionary new.
-	usedOut := Dictionary new
+	usedOut := Dictionary new.
+	frameMapper := OFrameMapper new
 ]
 
 { #category : #unclassified }
@@ -309,6 +316,7 @@ OptimizingRegisterAllocator >> insertLoadBefore: use at: block changing: operand
 		right: 1 - locals
 		name: #_basicAt:.
 	use beforeInsert: load.
+	frameMapper load: load from: locals.
 	definition := operand definition.
 	operand transferUseTo: load.
 	range := self assureLiveRangeStartingAt: load.
@@ -348,6 +356,7 @@ OptimizingRegisterAllocator >> insertStoreAfter: definition at: block [
 		right: definition
 		name: #_basicAt:put:.
 	definition afterInsert: store.
+	frameMapper store: store into: locals.
 	range := self assureLiveRangeStartingAt: definition.
 	range addUseFrom: store at: block.
 	stack addUseFrom: store at: block.
@@ -419,7 +428,7 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 
 { #category : #unclassified }
 OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
-	| result clobbered receiver spillPoint |
+	| result clobbered saved receiver spillPoint |
 	result := allocation at: messageSend ifAbsent: nil.
 	clobbered := (used copy
 		removeKey: abi regFP ifAbsent: [];
@@ -428,6 +437,8 @@ OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
 	spillPoint := messageSend arguments size > 0
 		ifTrue: [messageSend arguments first]
 		ifFalse: [messageSend].
+	saved := clobbered collect: [:assoc | assoc value anyDefinition].
+	frameMapper save: saved around: messageSend.
 	clobbered do: [:assoc | 
 		self
 			insertPush: assoc value anyDefinition before: spillPoint;

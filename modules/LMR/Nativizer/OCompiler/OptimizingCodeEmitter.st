@@ -448,12 +448,16 @@ OptimizingCodeEmitter >> assembleFrom: aBasicBlock [
 
 { #category : #unclassified }
 OptimizingCodeEmitter >> assembleGenericMessageSend: instruction [
-	instruction isSuper ifTrue: [
-		^messageLinker
-			emitSendSuper: instruction selector
-			from: instruction classBinding
-			using: assembler].
-	self assembleLookup: instruction selector
+	| site |
+	site := instruction isSuper
+		ifTrue: [
+			messageLinker
+				emitSendSuper: instruction selector
+				from: instruction classBinding
+				using: assembler]
+		ifFalse: [self assembleLookup: instruction selector].
+	site ifNil: [^self].
+	site frameMap: instruction frameMap
 ]
 
 { #category : #unclassified }
@@ -553,7 +557,7 @@ OptimizingCodeEmitter >> assembleLoadConstant: value to: register [
 
 { #category : #unclassified }
 OptimizingCodeEmitter >> assembleLookup: selector [
-	messageLinker emitSend: selector using: assembler
+	^messageLinker emitSend: selector using: assembler
 ]
 
 { #category : #unclassified }

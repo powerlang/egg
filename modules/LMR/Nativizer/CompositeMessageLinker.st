@@ -23,7 +23,7 @@ CompositeMessageLinker >> dispatchLinkerFor: selector [
 CompositeMessageLinker >> emitSend: selector using: anAssembler [
 	| linker |
 	linker := self dispatchLinkerFor: selector.
-	linker emitSend: selector using: anAssembler
+	^linker emitSend: selector using: anAssembler
 
 ]
 
@@ -31,7 +31,7 @@ CompositeMessageLinker >> emitSend: selector using: anAssembler [
 CompositeMessageLinker >> emitSendSuper: selector from: aClass using: anAssembler [
 	| linker |
 	linker := self dispatchLinkerFor: selector.
-	linker emitSendSuper: selector from: aClass using: anAssembler
+	^linker emitSendSuper: selector from: aClass using: anAssembler
 ]
 
 { #category : #services }

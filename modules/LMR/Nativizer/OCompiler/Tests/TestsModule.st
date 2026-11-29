@@ -14,7 +14,7 @@ TestsModule >> imports [
 	^{
 		#Kernel -> #(Boolean Error IdentityDictionary SmallInteger String UndefinedObject).
 		#LMR -> #(AMD64SendSequence ARM64SendSequence FrameMap NativeCode SendSite).
-		#'LMR.Nativizer' -> #(NativizationEnvironment NativizationPlatform).
+		#'LMR.Nativizer' -> #(CompositeMessageLinker InlineMessageLinker LookupLinker NativizationEnvironment NativizationPlatform).
 		#'LMR.Nativizer.OCompiler' -> #(OFrameMapper OFrameSegmenter OSpillLiveness OptimizingNativizer).
 		#'LMR.Nativizer.OCompiler.IR' -> #(OActivationContext OBasicBlock OLoadConstant OMessageSend OMixedRepresentation OTernaryOperation OType).
 		#SUnit -> #(TestCase)
@@ -23,7 +23,7 @@ TestsModule >> imports [
 
 { #category : #main }
 TestsModule >> main: anArray [
-	{OFrameMapperTest. OFrameSegmenterTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
+	{OFrameMapTest. OFrameMapperTest. OFrameSegmenterTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
 		result := test buildTestSuite run.
 		Kernel log: test name , ': ' , result printString , String cr]
 ]
