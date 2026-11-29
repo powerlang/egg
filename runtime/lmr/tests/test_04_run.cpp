@@ -683,6 +683,14 @@ TEST_CASE("a reified block context answers its arguments", "[run]")
     REQUIRE(launcher.run("reifiesBlockArguments") == 42);
 }
 
+TEST_CASE("a backtrace shows dead and native slots as nil", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("hidesSlotsInBacktraces") == 42);
+}
+
 TEST_CASE("native code reifies its own stack into contexts", "[run]")
 {
     lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));

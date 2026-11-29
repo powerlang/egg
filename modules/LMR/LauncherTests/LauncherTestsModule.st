@@ -1152,9 +1152,62 @@ LauncherTestsModule >> reifiesBlockArguments [
 	^context arguments = #(7) ifTrue: [42] ifFalse: [0]
 ]
 
+{ #category : #entries }
+LauncherTestsModule >> hidesSlotsInBacktraces [
+	<callback: slong ()>
+	^self hidesSlotsSpilling: (1 to: 12) asArray
+]
+
+{ #category : #private }
+LauncherTestsModule >> hidesSlotsSpilling: anArray [
+	"an optimized frame keeps a native and dead spills of integers at the send; backtraces must show neither"
+	| native a b c d e f g h i j k l context hidden mapped kept |
+	native := (anArray _basicAt: 1) _asNative.
+	a := anArray _basicAt: 1.
+	b := anArray _basicAt: 2.
+	c := anArray _basicAt: 3.
+	d := anArray _basicAt: 4.
+	e := anArray _basicAt: 5.
+	f := anArray _basicAt: 6.
+	g := anArray _basicAt: 7.
+	h := anArray _basicAt: 8.
+	i := anArray _basicAt: 9.
+	j := anArray _basicAt: 10.
+	k := anArray _basicAt: 11.
+	l := anArray _basicAt: 12.
+	anArray
+		_basicAt: 1 put: a;
+		_basicAt: 2 put: b;
+		_basicAt: 3 put: c;
+		_basicAt: 4 put: d;
+		_basicAt: 5 put: e;
+		_basicAt: 6 put: f;
+		_basicAt: 7 put: g;
+		_basicAt: 8 put: h;
+		_basicAt: 9 put: i;
+		_basicAt: 10 put: j;
+		_basicAt: 11 put: k;
+		_basicAt: 12 put: l.
+	context := self reifiedCaller.
+	hidden := self showsNoIntegers: context temps.
+	mapped := self callerSite frameMap notNil.
+	kept := native _asSmallInteger = 1.
+	^(hidden == mapped and: [kept]) ifTrue: [42] ifFalse: [0]
+]
+
+{ #category : #private }
+LauncherTestsModule >> reifiedCaller [
+	^Processor activeProcess reifiedCopy topContext caller
+]
+
 { #category : #private }
 LauncherTestsModule >> reifiedFrom: anInteger [
 	^Processor activeProcess reifiedCopy topContext
+]
+
+{ #category : #private }
+LauncherTestsModule >> showsNoIntegers: aCollection [
+	^aCollection conform: [:temp | temp isSmallInteger not]
 ]
 
 { #category : #entries }

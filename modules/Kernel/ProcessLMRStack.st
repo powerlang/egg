@@ -202,7 +202,10 @@ ProcessLMRStack >> slotsOf: caller above: frame do: aBlock [
 
 { #category : #reifying }
 ProcessLMRStack >> reify [
-	^Context fromStack: self
+	| callee |
+	callee := self _framePointer _asPointer.
+	(self callerOf: callee) = bp ifFalse: [^Context fromStack: self].
+	^Context fromStack: self frameAt: bp pc: pc top: callee callee: nil
 ]
 
 { #category : #reifying }
@@ -228,8 +231,8 @@ ProcessLMRStack >> environmentAt: frame [
 { #category : #reifying }
 ProcessLMRStack >> stackAt: frame top: callee [
 	| temps |
-	temps := self tempsAt: frame.
-	callee = frame ifTrue: [^temps].
+	callee = frame ifTrue: [^self tempsAt: frame].
+	temps := self tempsAt: frame calling: callee.
 	^temps , (self argumentsAbove: callee)
 ]
 
@@ -267,6 +270,22 @@ ProcessLMRStack >> tempsAt: frame [
 ]
 
 { #category : #private }
+ProcessLMRStack >> tempsAt: frame calling: callee [
+	| map |
+	map := self frameMapCalling: callee.
+	map ifNil: [^self tempsAt: frame].
+	^self tempsAt: frame mapped: map
+]
+
+{ #category : #private }
+ProcessLMRStack >> tempsAt: frame mapped: aFrameMap [
+	| code fixed |
+	code := self codeAt: frame.
+	fixed := (self hasEnvironment: code) ifTrue: [CodeSlot + 1] ifFalse: [CodeSlot].
+	^(1 to: code tempCount) collect: [:i | self slot: fixed + i below: frame mapped: aFrameMap]
+]
+
+{ #category : #private }
 ProcessLMRStack >> argumentsAbove: frame [
 	| count |
 	count := (self codeAt: frame) argumentCount.
@@ -276,6 +295,12 @@ ProcessLMRStack >> argumentsAbove: frame [
 { #category : #private }
 ProcessLMRStack >> slot: anInteger below: frame [
 	^(frame - (SlotSize * anInteger) _asPointer) _asObject _basicAt: 1
+]
+
+{ #category : #private }
+ProcessLMRStack >> slot: anInteger below: frame mapped: aFrameMap [
+	(aFrameMap isObjectAt: anInteger) ifFalse: [^nil].
+	^self slot: anInteger below: frame
 ]
 
 { #category : #services }

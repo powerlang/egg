@@ -24,7 +24,9 @@
     OFrameMapper builds the maps when a method is optimized,
     OptimizingCodeEmitter stores each one in the SendSite it emits, and the
     GC frame walk (ProcessLMRStack>>slotsOf:above:do:) asks each map
-    holdsObjectAt: for the slots it must scan.
+    holdsObjectAt: for the slots it must scan, and backtraces
+    (ProcessLMRStack>>tempsAt:mapped:) ask isObjectAt: for the slots they
+    show, hiding dead and native ones as nil.
 "
 
 Class {
@@ -52,5 +54,10 @@ FrameMap class >> objectSlot [
 { #category : #queries }
 FrameMap >> holdsObjectAt: anInteger [
 	"slots past the map hold the arguments of the send, always objects"
-	^anInteger > self size or: [(self at: anInteger) = self class objectSlot]
+	^anInteger > self size or: [self isObjectAt: anInteger]
+]
+
+{ #category : #queries }
+FrameMap >> isObjectAt: anInteger [
+	^anInteger <= self size and: [(self at: anInteger) = self class objectSlot]
 ]
