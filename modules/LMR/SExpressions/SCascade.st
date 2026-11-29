@@ -35,6 +35,13 @@ SCascade >> messages: aCollection [
 	messages := aCollection
 ]
 
+{ #category : #enumerating }
+SCascade >> nodesDo: aBlock [
+	aBlock value: self.
+	receiver nodesDo: aBlock.
+	messages do: [:message | message nodesDo: aBlock]
+]
+
 { #category : #accessing }
 SCascade >> receiver [
 	^receiver

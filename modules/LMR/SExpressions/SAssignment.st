@@ -58,6 +58,12 @@ SAssignment >> isAssignment [
 	^true
 ]
 
+{ #category : #enumerating }
+SAssignment >> nodesDo: aBlock [
+	aBlock value: self.
+	expression nodesDo: aBlock
+]
+
 { #category : #testing }
 SAssignment >> printOn: aStream indent: anInteger [
 	aStream tab: anInteger; nextPutAll: '{AssignmentId.'.

@@ -45,6 +45,12 @@ SReturn >> local: aBoolean [
 	local := aBoolean
 ]
 
+{ #category : #enumerating }
+SReturn >> nodesDo: aBlock [
+	aBlock value: self.
+	expression nodesDo: aBlock
+]
+
 { #category : #visiting }
 SReturn >> printOn: aStream indent: anInteger [
 	aStream tab: anInteger; nextPutAll: '{ReturnId.'; cr.

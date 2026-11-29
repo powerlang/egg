@@ -72,6 +72,13 @@ SBlock >> isInlined [
 	^ compiledCode isNil
 ]
 
+{ #category : #enumerating }
+SBlock >> nodesDo: aBlock [
+	self isInlined
+		ifTrue: [super nodesDo: aBlock]
+		ifFalse: [aBlock value: self]
+]
+
 { #category : #accessing }
 SBlock >> parent [
 	^parent

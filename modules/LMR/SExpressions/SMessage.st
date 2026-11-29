@@ -105,6 +105,13 @@ SMessage >> methodFor: requiredType [
 	^ nil
 ]
 
+{ #category : #enumerating }
+SMessage >> nodesDo: aBlock [
+	aBlock value: self.
+	receiver nodesDo: aBlock.
+	arguments do: [:argument | argument nodesDo: aBlock]
+]
+
 { #category : #printing }
 SMessage >> printOn: aStream indent: anInteger [
 	aStream tab: anInteger; nextPutAll: '{MessageId. '; print: selector; nextPutAll: '. '; cr.

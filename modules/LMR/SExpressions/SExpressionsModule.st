@@ -8,6 +8,7 @@ Class {
 { #category : #spec }
 SExpressionsModule >> imports [
 	^{
+		#Kernel -> #(IdentityDictionary)
 	}
 ] 
 

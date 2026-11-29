@@ -85,6 +85,12 @@ SCascadeMessage >> methodFor: requiredType [
 	^ nil
 ]
 
+{ #category : #enumerating }
+SCascadeMessage >> nodesDo: aBlock [
+	aBlock value: self.
+	arguments do: [:argument | argument nodesDo: aBlock]
+]
+
 { #category : #accessing }
 SCascadeMessage >> receiver [
 	^cascade receiver
