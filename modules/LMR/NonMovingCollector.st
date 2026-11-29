@@ -131,19 +131,19 @@ NonMovingCollector >> scan: anObject from: start to: end [
 { #category : #cleaning }
 NonMovingCollector >> scanBehavior [
 	| slot evacuate |
-	slot := scanned _longSlotAt: 0.
+	slot := scanned behavior.
 	slot _isSmallInteger ifTrue: [^index := index + 1].
 	evacuate := self hasToEvacuate: slot.
 	slot _hasBeenSeen ifTrue: [
 		evacuate ifTrue: [
 			slot := self copyOf: slot.
-			scanned _longSlotAt: 0 put: slot].
+			scanned _basicULongAt: 0 put: slot].
 		^index := index + 1].
 	slot _beSeen.
 	evacuate
 		ifTrue: [
 			slot := self evacuate: slot.
-			scanned _longSlotAt: 0 put: slot]
+			scanned _basicULongAt: 0 put: slot]
 		ifFalse: [self updateRegionOccupancy: slot].
 	slot _isSpecial ifTrue: [self rememberSpecial: slot].
 	index < limit ifTrue: [self queueCurrent].

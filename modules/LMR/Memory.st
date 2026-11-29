@@ -578,7 +578,7 @@ Memory >> newLargeArray: size [
 	buffer := self allocateLarge: totalSize.
 	object := (buffer + headerSize _asPointer) _asObject.
 	object
-		_longSlotAt: _Behavior put: Array instanceBehavior;
+		_basicULongAt: _Behavior put: Array instanceBehavior;
 		initializeExtended: true contentSize: size.
 	^object _beArrayed; _nilSlots: size; yourself
 ]
