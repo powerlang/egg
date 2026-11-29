@@ -12,7 +12,7 @@ Class {
 { #category : #spec }
 LauncherTestsModule >> imports [
 	^{
-		#Kernel -> #(ActiveProcess ImageSegment MessageNotUnderstood ProcessLMRStack Processor WeakArray).
+		#Kernel -> #(ActiveProcess Association ImageSegment MessageNotUnderstood ProcessLMRStack Processor WeakArray).
 		#FFI -> #(ExternalLibrary ExternalMemory).
 		#LMR -> #(Memory).
 		#'FFI.Posix' -> #(DLLibrary).
@@ -1306,4 +1306,53 @@ LauncherTestsModule >> answerSeven [
 { #category : #private }
 LauncherTestsModule >> callAnswerSeven [
 	^self answerSeven
+]
+
+{ #category : #entries }
+LauncherTestsModule >> breaksAssumptions [
+	| assumed code fallback global before |
+	<callback: slong ()>
+	self startFFI.
+	assumed := self class >> #answerSeven.
+	code := assumed optimizedCode.
+	fallback := (self class >> #answerEight) optimizedCode.
+	self bind: 1 as: #Assumed.
+	global := namespace associationAt: #Assumed.
+	(global assumedBy: assumed fallingBackTo: fallback) ifFalse: [^1].
+	before := self callAnswerSeven.
+	self bind: 1 as: #Assumed.
+	assumed optimizedCode == code ifFalse: [^2].
+	self bind: 2 as: #Assumed.
+	(namespace associationAt: #Assumed) class == Association ifFalse: [^3].
+	^before * 10 + self callAnswerSeven
+]
+
+{ #category : #entries }
+LauncherTestsModule >> breaksImportedAssumptions [
+	| assumed fallback global before |
+	<callback: slong ()>
+	self startFFI.
+	assumed := self class >> #answerNine.
+	fallback := (self class >> #answerTen) optimizedCode.
+	self import: #Array from: #Kernel as: #AssumedImport.
+	global := namespace associationAt: #AssumedImport.
+	(global assumedBy: assumed fallingBackTo: fallback) ifFalse: [^1].
+	before := self callAnswerNine.
+	self import: #OrderedCollection from: #Kernel as: #AssumedImport.
+	^before * 100 + self callAnswerNine
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerNine [
+	^(Array new: 9) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerTen [
+	^(Array new: 10) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> callAnswerNine [
+	^self answerNine
 ]

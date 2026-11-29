@@ -792,3 +792,21 @@ TEST_CASE("send sites that cached invalidated code bail out to the method's new 
     launcher.relocate();
     REQUIRE(launcher.run("bailsOutOfInvalidatedCode") == 78);
 }
+
+TEST_CASE("rebinding a global sends the sites that cached assuming code to the fallback", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("breaksAssumptions") == 78);
+}
+
+TEST_CASE("reimporting a global sends the sites that cached assuming code to the fallback", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("breaksImportedAssumptions") == 910);
+}
