@@ -10,6 +10,11 @@ Class {
 }
 
 { #category : #testing }
+OTaggedInteger >> isObject [
+	^true
+]
+
+{ #category : #testing }
 OTaggedInteger >> isTagged [
 	^true
 ]

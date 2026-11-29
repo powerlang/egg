@@ -342,13 +342,13 @@ SendSite >> flush: aSymbol [
 
 { #category : #accessing }
 SendSite >> frameMap [
-	"one byte per slot of the calling frame: 0 dead, 1 object, 2 native word"
+	"the FrameMap of the calling frame while this send is active"
 	^frameMap
 ]
 
 { #category : #accessing }
-SendSite >> frameMap: aByteArray [
-	frameMap := aByteArray
+SendSite >> frameMap: aFrameMap [
+	frameMap := aFrameMap
 ]
 
 { #category : #testing }

@@ -59,8 +59,8 @@ OFrameSegmenter >> initialize [
 { #category : #accessing }
 OFrameSegmenter >> kindOf: anInstruction [
 	^anInstruction type representation isObject
-		ifTrue: [SendSite objectSlot]
-		ifFalse: [SendSite nativeSlot]
+		ifTrue: [FrameMap objectSlot]
+		ifFalse: [FrameMap nativeSlot]
 ]
 
 { #category : #accessing }

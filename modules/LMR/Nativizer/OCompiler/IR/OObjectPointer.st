@@ -9,6 +9,11 @@ Class {
 	#category : #IR
 }
 
+{ #category : #testing }
+OObjectPointer >> isObject [
+	^true
+]
+
 { #category : #operations }
 OObjectPointer >> join: aRepresentation [
 	^aRepresentation joinObjectPointer: self
