@@ -36,7 +36,7 @@ OTypeTest >> testUnion [
 	integers := (OType of: 3) union: (OType of: -2).
 	objects := integers union: (OType of: nil).
 	any := objects union: OType any.
-	classes := OType classes: {SmallInteger. UndefinedObject}.
+	classes := OType exactly: {SmallInteger. UndefinedObject}.
 	self
 		assert: integers equals: OType smallInteger;
 		assert: objects equals: classes;

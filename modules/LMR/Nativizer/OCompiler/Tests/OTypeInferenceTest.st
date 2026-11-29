@@ -42,7 +42,7 @@ OTypeInferenceTest >> testInstanceCreation [
 OTypeInferenceTest >> testLoop [
 	| type classes |
 	type := self typeReturnedBy: OTypeSnippets >> #loop:.
-	classes := OType classes: {SmallInteger. UndefinedObject}.
+	classes := OType exactly: {SmallInteger. UndefinedObject}.
 	self assert: type equals: classes
 ]
 
@@ -80,7 +80,7 @@ OTypeInferenceTest >> testTagTest [
 OTypeInferenceTest >> testUnionOfClasses [
 	| type classes |
 	type := self typeReturnedBy: OTypeSnippets >> #oneOrNil:.
-	classes := OType classes: {SmallInteger. UndefinedObject}.
+	classes := OType exactly: {SmallInteger. UndefinedObject}.
 	self assert: type equals: classes
 ]
 

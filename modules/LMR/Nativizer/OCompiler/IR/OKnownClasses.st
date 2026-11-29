@@ -65,3 +65,8 @@ OKnownClasses >> unionWithAll: aSet [
 	union := classes copy addAll: aSet; yourself.
 	^self class new classes: union
 ]
+
+{ #category : #private }
+OKnownClasses >> unionWithExact: aSet [
+	^self unionWithAll: aSet
+]

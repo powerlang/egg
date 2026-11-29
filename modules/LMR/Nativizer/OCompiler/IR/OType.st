@@ -26,13 +26,20 @@ OType class >> classes: aCollection [
 ]
 
 { #category : #'instance creation' }
+OType class >> exactly: aCollection [
+	| exact |
+	exact := OExactClasses new classes: aCollection asSet.
+	^self on: exact
+]
+
+{ #category : #'instance creation' }
 OType class >> native [
 	^self on: OAnyClass new representation: ONativeWord new
 ]
 
 { #category : #'instance creation' }
 OType class >> of: anObject [
-	^self classes: {anObject class}
+	^self exactly: {anObject class}
 ]
 
 { #category : #'instance creation' }
@@ -47,7 +54,7 @@ OType class >> on: aClassSet representation: aRepresentation [
 
 { #category : #'instance creation' }
 OType class >> smallInteger [
-	^self classes: {SmallInteger}
+	^self exactly: {SmallInteger}
 ]
 
 { #category : #comparing }
@@ -64,6 +71,11 @@ OType >> classes [
 { #category : #accessing }
 OType >> classes: aClassSet [
 	classes := aClassSet
+]
+
+{ #category : #accessing }
+OType >> exactClass [
+	^classes exactClass
 ]
 
 { #category : #comparing }
