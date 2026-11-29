@@ -10,7 +10,8 @@ Class {
 		'receiver',
 		'selector',
 		'arguments',
-		'classBinding'
+		'classBinding',
+		'frameMap'
 	],
 	#category : #IR
 }
@@ -85,6 +86,16 @@ OMessageSend >> beSuperFrom: aClass [
 { #category : #unclassified }
 OMessageSend >> classBinding [
 	^classBinding
+]
+
+{ #category : #accessing }
+OMessageSend >> frameMap [
+	^frameMap
+]
+
+{ #category : #accessing }
+OMessageSend >> frameMap: aFrameMap [
+	frameMap := aFrameMap
 ]
 
 { #category : #unclassified }
