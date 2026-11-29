@@ -15,15 +15,15 @@ TestsModule >> imports [
 		#Kernel -> #(Boolean Error IdentityDictionary SmallInteger String UndefinedObject).
 		#LMR -> #(AMD64SendSequence ARM64SendSequence FrameMap NativeCode SendSite).
 		#'LMR.Nativizer' -> #(CompositeMessageLinker InlineMessageLinker LookupLinker NativizationEnvironment NativizationPlatform).
-		#'LMR.Nativizer.OCompiler' -> #(OFrameMapper OFrameSegmenter OSpillLiveness OptimizingNativizer).
-		#'LMR.Nativizer.OCompiler.IR' -> #(OActivationContext OBasicBlock OLoadConstant OMessageSend OMixedRepresentation OTernaryOperation OType).
+		#'LMR.Nativizer.OCompiler' -> #(OAddressRematerializer OFrameMapper OFrameSegmenter OSpillLiveness OptimizingNativizer).
+		#'LMR.Nativizer.OCompiler.IR' -> #(OActivationContext OBasicBlock OLoadConstant OMessageSend OMixedRepresentation OTernaryOperation OType OUnaryOperation).
 		#SUnit -> #(TestCase)
 	}
 ]
 
 { #category : #main }
 TestsModule >> main: anArray [
-	{OFrameMapTest. OFrameMapperTest. OFrameSegmenterTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
+	{OAddressRematerializerTest. OFrameMapTest. OFrameMapperTest. OFrameSegmenterTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
 		result := test buildTestSuite run.
 		Kernel log: test name , ': ' , result printString , String cr]
 ]

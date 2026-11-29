@@ -6,8 +6,10 @@
 Package { #name : #OCompiler,
 	#classes : [
 		'BMMultilevelDictionary',
+		'OAddressRematerializer',
 		'OFrameMapper',
 		'OFrameSegmenter',
+		'OLiveRange',
 		'OSpillLiveness',
 		'OptimizingBlockInliner',
 		'OptimizingBraunAllocator',

@@ -234,7 +234,8 @@ OptimizingNativizer >> nativize [
 		simplifyCFG;
 		pruneParameters;
 		removeUnusedOperations;
-		splitCriticalEdges.
+		splitCriticalEdges;
+		rematerializeAddresses.
 	allocation := self allocate.
 	self
 		enforceTwoAddressCodeUsing: allocation;
@@ -245,6 +246,11 @@ OptimizingNativizer >> nativize [
 { #category : #unclassified }
 OptimizingNativizer >> pruneParameters [
 	OptimizingParameterPruning new processFrom: firstBlock
+]
+
+{ #category : #unclassified }
+OptimizingNativizer >> rematerializeAddresses [
+	OAddressRematerializer new rematerializeFrom: firstBlock
 ]
 
 { #category : #unclassified }

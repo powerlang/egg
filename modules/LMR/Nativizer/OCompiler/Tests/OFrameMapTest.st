@@ -43,7 +43,7 @@ OFrameMapTest >> joins: anObject with: aBoolean [
 { #category : #snippets }
 OFrameMapTest >> keepsNative: anObject [
 	| native |
-	native := anObject _asNative.
+	native := anObject _basicULongAt: 1.
 	anObject foo.
 	^native _asObject
 ]
@@ -74,7 +74,7 @@ OFrameMapTest >> nativizerFor: aCompiledMethod [
 { #category : #snippets }
 OFrameMapTest >> savesBoth: anObject [
 	| native object |
-	native := anObject _asNative.
+	native := anObject _basicULongAt: 1.
 	object := anObject _basicAt: 1.
 	anObject foo.
 	object _basicAt: 1 put: native _asObject.
