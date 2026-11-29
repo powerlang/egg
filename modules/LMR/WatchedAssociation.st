@@ -20,6 +20,11 @@ Class {
 	#category : #LMR
 }
 
+{ #category : #testing }
+WatchedAssociation >> isWatched [
+	^true
+]
+
 { #category : #accessing }
 WatchedAssociation >> value: anObject [
 	anObject == value ifTrue: [^self].

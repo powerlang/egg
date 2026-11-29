@@ -14,4 +14,7 @@ CompiledMethod >> sexpressions [
 	^decoder decodeMethod
 ]
 
-
+{ #category : '*Compiling' }
+CompiledMethod >> storesInto: anAssociation [
+	^self sexpressions storesInto: anAssociation
+]

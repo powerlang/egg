@@ -140,3 +140,9 @@ SMessage >> selector [
 SMessage >> selector: aSelector [
 	selector := aSelector
 ]
+
+{ #category : #testing }
+SMessage >> storesInto: anAssociation [
+	^(receiver storesInto: anAssociation)
+		or: [arguments anySatisfy: [:argument | argument storesInto: anAssociation]]
+]

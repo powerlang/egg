@@ -70,3 +70,9 @@ SAssignment >> printOn: aStream indent: anInteger [
 	expression printOn: aStream indent: anInteger + 1.
 	aStream nextPutAll: '}'
 ]
+
+{ #category : #testing }
+SAssignment >> storesInto: anAssociation [
+	^(assignees anySatisfy: [:identifier | identifier binding isBindingOf: anAssociation])
+		or: [expression storesInto: anAssociation]
+]

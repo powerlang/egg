@@ -59,7 +59,7 @@ LMRModule >> globals [
 { #category : #spec }
 LMRModule >> imports [
 	^{
-		#Kernel -> #(Association ByteArray CompiledMethod Ephemeron IdentityDictionary IdentitySet KernelModule LinkedCollection ProcessLMRStack ProcessStack ProtoObject OrderedCollection SequenceableCollection WeakArray WeakIdentityDictionary WeakIdentitySet WordSize WordSizeShift Processor).
+		#Kernel -> #(Association ByteArray CompiledMethod Ephemeron IdentityDictionary IdentitySet KernelModule LinkedCollection Module ProcessLMRStack ProcessStack ProtoObject OrderedCollection SequenceableCollection WeakArray WeakIdentityDictionary WeakIdentitySet WordSize WordSizeShift Processor).
 		#'Kernel.LMR' -> #(LMRProtoObject)
 	}
 ] 

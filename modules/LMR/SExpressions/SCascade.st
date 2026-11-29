@@ -44,3 +44,9 @@ SCascade >> receiver [
 SCascade >> receiver: anSExpression [
 	receiver := anSExpression
 ]
+
+{ #category : #testing }
+SCascade >> storesInto: anAssociation [
+	^(receiver storesInto: anAssociation)
+		or: [messages anySatisfy: [:message | message storesInto: anAssociation]]
+]

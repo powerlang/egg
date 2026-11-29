@@ -51,3 +51,8 @@ SReturn >> printOn: aStream indent: anInteger [
 	expression printOn: aStream indent: anInteger + 1.
 	aStream nextPutAll: '}'
 ]
+
+{ #category : #testing }
+SReturn >> storesInto: anAssociation [
+	^expression storesInto: anAssociation
+]

@@ -212,7 +212,7 @@ OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toDynamic: bi
 	assoc ifNotNil: [
 		global := OLoadConstant valued: assoc.
 		aWriteVariable beforeInsert: global.
-		^self store: aWriteVariable into: global at: self associationValueIndex].
+		^self store: aWriteVariable intoAssociation: global].
 	^self instructionsForWriting: aWriteVariable toBindSite: name
 ]
 
@@ -221,7 +221,7 @@ OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toAssociation
 	| global |
 	global := OLoadConstant valued: binding association.
 	aWriteVariable beforeInsert: global.
-	self store: aWriteVariable into: global at: self associationValueIndex
+	self store: aWriteVariable intoAssociation: global
 ]
 
 { #category : #unclassified }
@@ -405,6 +405,20 @@ OptimizingVariableBinder >> store: aWriteVariable into: anInstruction at: anInte
 		replaceAllUsesWith: aWriteVariable source;
 		dissolveReplacingWith: write.
 	self rememberAfter: write
+]
+
+{ #category : #unclassified }
+OptimizingVariableBinder >> store: aWriteVariable intoAssociation: anInstruction [
+	| write |
+	anInstruction value isWatched
+		ifFalse: [^self store: aWriteVariable into: anInstruction at: self associationValueIndex].
+	write := OMessageSend
+		receiver: anInstruction
+		selector: #value:
+		arguments: {aWriteVariable source}.
+	aWriteVariable
+		replaceAllUsesWith: aWriteVariable source;
+		dissolveReplacingWith: write
 ]
 
 { #category : #unclassified }

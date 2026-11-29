@@ -104,6 +104,7 @@ TemplateJIT >> loadAssociationValue: anAssociation [
 
 { #category : #services }
 TemplateJIT >> storeAssociation: anAssociation value: dummy [
+	anAssociation isWatched ifTrue: [^self storeWatchedAssociation: anAssociation].
 	assembler loadAwithLiteral: anAssociation.
 	self storeRinAssociationA
 ]
@@ -810,6 +811,16 @@ TemplateJIT >> sendMustBeBoolean [
 { #category : #services }
 TemplateJIT >> storeRInStack: index [
 	assembler storeRinFPindex: 1 - index
+]
+
+{ #category : #services }
+TemplateJIT >> storeWatchedAssociation: anAssociation [
+	"value: answers the association, so a second push keeps the assigned value"
+	self pushR; pushR.
+	assembler loadRwithLiteral: anAssociation.
+	self emitSend: #value:.
+	stackCount := stackCount - 1.
+	self popR
 ]
 
 { #category : #services }

@@ -83,3 +83,8 @@ SExpression >> printOn: aStream [
 SExpression >> printOn: aStream indent: anInteger [
 	super printOn: aStream
 ]
+
+{ #category : #testing }
+SExpression >> storesInto: anAssociation [
+	^false
+]

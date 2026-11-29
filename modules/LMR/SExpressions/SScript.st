@@ -60,6 +60,11 @@ SScript >> statements: aCollection [
 	statements := aCollection
 ]
 
+{ #category : #testing }
+SScript >> storesInto: anAssociation [
+	^statements anySatisfy: [:statement | statement storesInto: anAssociation]
+]
+
 { #category : #printing }
 SScript >> tempCount [
 	^compiledCode tempCount

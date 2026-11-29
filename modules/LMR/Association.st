@@ -11,3 +11,8 @@ Association >> assumedBy: aCompiledMethod fallingBackTo: aNativeCode [
 	self changeClassTo: WatchedAssociation.
 	^true
 ]
+
+{ #category : #'*LMR' }
+Association >> isWatched [
+	^false
+]

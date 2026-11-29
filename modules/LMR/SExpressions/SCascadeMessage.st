@@ -104,3 +104,8 @@ SCascadeMessage >> selector [
 SCascadeMessage >> selector: aSymbol [
 	selector := aSymbol
 ]
+
+{ #category : #testing }
+SCascadeMessage >> storesInto: anAssociation [
+	^arguments anySatisfy: [:argument | argument storesInto: anAssociation]
+]
