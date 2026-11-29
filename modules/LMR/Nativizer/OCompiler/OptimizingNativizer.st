@@ -184,6 +184,20 @@ OptimizingNativizer >> inlinedMethods: aCollection [
 ]
 
 { #category : #unclassified }
+OptimizingNativizer >> inlineExactSends [
+	| fragmenter inliner |
+	(environment isModuleMethod: method) ifTrue: [^self].
+	fragmenter := OptimizingInstructionFragmenter new abi: abi.
+	inliner := (OptimizingMethodInliner on: firstBlock)
+		abi: abi;
+		environment: environment;
+		methods: self inlinedMethods;
+		fragmenter: fragmenter;
+		yourself.
+	inliner inlineExactSends
+]
+
+{ #category : #unclassified }
 OptimizingNativizer >> inlineMethods [
 	(OptimizingMethodInliner on: firstBlock)
 		abi: abi;
@@ -224,6 +238,8 @@ OptimizingNativizer >> nativize [
 	| allocation |
 	self
 		decompose;
+		inferTypes;
+		inlineExactSends;
 		inferTypes;
 		fragmentInstructions;
 		inferTypes;

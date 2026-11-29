@@ -445,6 +445,11 @@ OptimizingInstructionFragmenter >> join: aBasicBlock with: anInstruction and: aM
 	parameter addVariable: anInstruction from: fast; addVariable: aMessageSend from: slow
 ]
 
+{ #category : #testing }
+OptimizingInstructionFragmenter >> lowers: aSymbol [
+	^messages includesKey: aSymbol
+]
+
 { #category : #private }
 OptimizingInstructionFragmenter >> overflows: aSymbol [
 	^#(+ - *) includes: aSymbol
