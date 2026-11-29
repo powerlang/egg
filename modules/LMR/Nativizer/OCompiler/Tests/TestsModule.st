@@ -12,18 +12,18 @@ Class {
 { #category : #spec }
 TestsModule >> imports [
 	^{
-		#Kernel -> #(Boolean SmallInteger String UndefinedObject).
+		#Kernel -> #(Boolean IdentityDictionary SmallInteger String UndefinedObject).
 		#LMR -> #(AMD64SendSequence ARM64SendSequence NativeCode SendSite).
 		#'LMR.Nativizer' -> #(NativizationEnvironment NativizationPlatform).
-		#'LMR.Nativizer.OCompiler' -> #(OptimizingNativizer).
-		#'LMR.Nativizer.OCompiler.IR' -> #(OMixedRepresentation OType).
+		#'LMR.Nativizer.OCompiler' -> #(OptimizingNativizer OSpillLiveness).
+		#'LMR.Nativizer.OCompiler.IR' -> #(OBasicBlock OLoadConstant OMessageSend OMixedRepresentation OType).
 		#SUnit -> #(TestCase)
 	}
 ]
 
 { #category : #main }
 TestsModule >> main: anArray [
-	{ORemoveUnusedTest. OSendSequenceTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
+	{ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
 		result := test buildTestSuite run.
 		Kernel log: test name , ': ' , result printString , String cr]
 ]
