@@ -95,7 +95,11 @@ OFrameMapper >> map: aMessageSend [
 
 { #category : #mapping }
 OFrameMapper >> mapFrom: entry [
-	liveness := OSpillLiveness new loads: loads stores: stores.
+	liveness := OSpillLiveness new
+		loads: loads
+		stores: stores;
+		spilled: self spilledValues;
+		yourself.
 	segmenter := OFrameSegmenter new stores: stores.
 	liveness analyze: entry.
 	segmenter analyze: entry.
@@ -113,6 +117,14 @@ OFrameMapper >> spillSlots [
 	first := record fixedSlots + 1.
 	last := first + record spills - 1.
 	^first to: last
+]
+
+{ #category : #private }
+OFrameMapper >> spilledValues [
+	| values |
+	values := IdentityDictionary new.
+	stores keysAndValuesDo: [:store :slot | values at: store right put: slot].
+	^values
 ]
 
 { #category : #recording }

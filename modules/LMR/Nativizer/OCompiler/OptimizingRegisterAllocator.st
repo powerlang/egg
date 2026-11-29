@@ -427,7 +427,9 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 
 { #category : #unclassified }
 OptimizingRegisterAllocator >> reload: anOperand [
-	self insertLoadBefore: anOperand instruction at: nil changing: anOperand
+	| user |
+	user := anOperand instruction.
+	user needsRegister ifTrue: [self insertLoadBefore: user at: nil changing: anOperand]
 ]
 
 { #category : #unclassified }
@@ -587,7 +589,8 @@ OptimizingRegisterAllocator >> visitMessageSend: instruction [
 		use: instruction receiver
 		from: instruction
 	"instruction arguments
-		do: [:operation | self use: operation from: instruction]"
+		do: [:operation | self use: operation from: instruction]".
+	instruction frameState valuesDo: [:value | self use: value from: instruction next]
 ]
 
 { #category : #unclassified }

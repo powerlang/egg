@@ -26,6 +26,9 @@
     start of its successors, kept in liveIn. In a loop, a block needs a
     successor that was not walked yet, so the walk is repeated until no
     block gains a live slot. Answers are read with isLive:at: and sendsDo:.
+    A send's frame state (OFrameState) also reads, after the send, the
+    slots of its spilled values: spilled maps each spilled value to its
+    slot, and keepFrameOf: makes those slots live at the send.
 "
 
 Class {
@@ -36,7 +39,8 @@ Class {
 		'stores',
 		'liveIn',
 		'live',
-		'current'
+		'current',
+		'spilled'
 	],
 	#category : #OCompiler
 }
@@ -59,7 +63,8 @@ OSpillLiveness >> analyze: entry [
 { #category : #initialization }
 OSpillLiveness >> initialize [
 	liveIn := IdentityDictionary new.
-	live := IdentityDictionary new
+	live := IdentityDictionary new.
+	spilled := IdentityDictionary new
 ]
 
 { #category : #testing }
@@ -67,6 +72,12 @@ OSpillLiveness >> isLive: slot at: aMessageSend [
 	| slots |
 	slots := live at: aMessageSend.
 	^slots includes: slot
+]
+
+{ #category : #private }
+OSpillLiveness >> keepFrameOf: aMessageSend [
+	aMessageSend frameState valuesDo: [:value |
+		spilled at: value ifPresent: [:slot | current add: slot]]
 ]
 
 { #category : #accessing }
@@ -88,6 +99,11 @@ OSpillLiveness >> sendsDo: aBlock [
 	live keysDo: aBlock
 ]
 
+{ #category : #accessing }
+OSpillLiveness >> spilled: aDictionary [
+	spilled := aDictionary
+]
+
 { #category : #private }
 OSpillLiveness >> update: aBasicBlock [
 	| previous |
@@ -103,7 +119,9 @@ OSpillLiveness >> update: aBasicBlock [
 
 { #category : #private }
 OSpillLiveness >> visit: anInstruction [
-	anInstruction isMessageSend ifTrue: [live at: anInstruction put: current copy].
+	anInstruction isMessageSend ifTrue: [
+		self keepFrameOf: anInstruction.
+		live at: anInstruction put: current copy].
 	stores at: anInstruction ifPresent: [:slot | current remove: slot ifAbsent: []].
 	loads at: anInstruction ifPresent: [:slot | current add: slot]
 ]

@@ -345,6 +345,11 @@ OInstruction >> livesOutOfBlock: aBasicBlock [
 	^false
 ]
 
+{ #category : #testing }
+OInstruction >> needsRegister [
+	^true
+]
+
 { #category : #unclassified }
 OInstruction >> newCopy [
 	| copy |
