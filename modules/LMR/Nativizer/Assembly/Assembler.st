@@ -1418,6 +1418,19 @@ Assembler >> scaleFloatOnRWithA [
 	self subclassResponsibility
 ]
 
+{ #category : #services }
+Assembler >> sendSequence [
+	self subclassResponsibility
+]
+
+{ #category : #services }
+Assembler >> sendThrough: aSendSite [
+	| index bytes |
+	index := self addLiteral: aSendSite.
+	bytes := self sendSequence sendThroughLiteral: index.
+	self assembleBytes: bytes
+]
+
 { #category : #arithmetic }
 Assembler >> setIntegerBit: srcAndDstReg [
 	self setSafeIntegerBit: srcAndDstReg

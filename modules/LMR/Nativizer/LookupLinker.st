@@ -13,8 +13,7 @@ LookupLinker >> emitSend: aSymbol using: anAssembler [
 	| send |
 	send := SendSite new lookup: aSymbol using: lookup.
 	anAssembler
-		loadAwithLiteral: send;
-		callIndirectA;
+		sendThrough: send;
 		discardArguments: aSymbol arity.
 	^send
 ]
@@ -25,9 +24,8 @@ LookupLinker >> emitSendSuper: aSymbol from: aClass using: anAssembler [
 	send := SendSite new lookup: aSymbol using: lookupSuper; beSuperSend.
 	behavior := aClass superclass instanceBehavior.
 	anAssembler
-		loadAwithLiteral: send;
 		loadTwithLiteral: behavior;
-		callIndirectA;
+		sendThrough: send;
 		discardArguments: aSymbol arity.
 	^send
 ]

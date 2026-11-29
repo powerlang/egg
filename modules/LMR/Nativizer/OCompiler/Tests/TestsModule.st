@@ -13,6 +13,7 @@ Class {
 TestsModule >> imports [
 	^{
 		#Kernel -> #(Boolean SmallInteger String UndefinedObject).
+		#LMR -> #(AMD64SendSequence ARM64SendSequence NativeCode SendSite).
 		#'LMR.Nativizer' -> #(NativizationEnvironment NativizationPlatform).
 		#'LMR.Nativizer.OCompiler' -> #(OptimizingNativizer).
 		#'LMR.Nativizer.OCompiler.IR' -> #(OMixedRepresentation OType).
@@ -22,7 +23,7 @@ TestsModule >> imports [
 
 { #category : #main }
 TestsModule >> main: anArray [
-	{ORemoveUnusedTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
+	{ORemoveUnusedTest. OSendSequenceTest. OTypeTest. OTypeInferenceTest. OValueNumberingTest} do: [:test | | result |
 		result := test buildTestSuite run.
 		Kernel log: test name , ': ' , result printString , String cr]
 ]

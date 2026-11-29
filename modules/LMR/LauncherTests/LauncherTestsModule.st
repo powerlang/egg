@@ -666,6 +666,12 @@ LauncherTestsModule >> storesVersion: anObject [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> findsSendSites [
+	<callback: slong ()>
+	^self answerFromSendSite
+]
+
+{ #category : #entries }
 LauncherTestsModule >> readsFrames [
 	<callback: slong ()>
 	^self answerFromFrame
@@ -680,6 +686,11 @@ LauncherTestsModule >> answerFromFrame [
 ]
 
 { #category : #private }
+LauncherTestsModule >> answerFromSendSite [
+	^self callerSiteSelector == #callerSiteSelector ifTrue: [42] ifFalse: [0]
+]
+
+{ #category : #private }
 LauncherTestsModule >> callerMethod [
 	^ProcessLMRStack new codeAt: self _framePointer _asPointer
 ]
@@ -687,6 +698,18 @@ LauncherTestsModule >> callerMethod [
 { #category : #private }
 LauncherTestsModule >> callerReceiver [
 	^ProcessLMRStack new receiverAt: self _framePointer _asPointer
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerSite [
+	^ProcessLMRStack new sendSiteCalling: self _framePointer _asPointer
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerSiteSelector [
+	| site |
+	site := self callerSite.
+	^site isNil ifFalse: [site selector]
 ]
 
 { #category : #entries }

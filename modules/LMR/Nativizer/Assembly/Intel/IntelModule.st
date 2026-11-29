@@ -12,7 +12,7 @@ Class {
 IntelModule >> imports [
 	^{
 		#Kernel -> #(ByteArray Character).
-		#LMR -> #(NativeCode).
+		#LMR -> #(AMD64SendSequence NativeCode).
 		#'LMR.Nativizer.Assembly' -> #(ABI Assembler GenericAssembler CodeGenerator RelocatableBuffer)
 	}
 ]

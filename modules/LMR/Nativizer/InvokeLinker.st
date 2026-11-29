@@ -30,11 +30,11 @@ InvokeLinker >> addMethods: aCollection [
 { #category : #nativizing }
 InvokeLinker >> emitSend: aSymbol using: anAssembler [
 	| send |
-	send := sends at: aSymbol.
+	send := (sends at: aSymbol) copy.
 	anAssembler
-		loadAwithLiteral: send;
-		callIndirectA;
-		discardArguments: aSymbol arity
+		sendThrough: send;
+		discardArguments: aSymbol arity.
+	^send
 ]
 
 { #category : #nativizing }

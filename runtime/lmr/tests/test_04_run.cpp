@@ -751,6 +751,14 @@ TEST_CASE("a method reads the frame of its caller", "[run]")
     REQUIRE(launcher.run("readsFrames") == 42);
 }
 
+TEST_CASE("a method finds the send site that called it", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("findsSendSites") == 42);
+}
+
 TEST_CASE("a method runs its code when its primitive fails", "[run]")
 {
     lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));

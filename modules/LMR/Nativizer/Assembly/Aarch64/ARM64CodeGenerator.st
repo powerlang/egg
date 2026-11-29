@@ -249,6 +249,11 @@ ARM64CodeGenerator >> breakpoint [
 	self assemble: 'brk' with: 0
 ]
 
+{ #category : #services }
+ARM64CodeGenerator >> sendSequence [
+	^ARM64SendSequence new
+]
+
 { #category : #branching }
 ARM64CodeGenerator >> return [
 	self assemble: 'ret' with: x30

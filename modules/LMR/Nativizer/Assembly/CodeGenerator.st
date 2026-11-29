@@ -61,6 +61,11 @@ CodeGenerator >> and: source1andDest withImm: imm [
 	self subclassResponsibility
 ]
 
+{ #category : #basic }
+CodeGenerator >> assembleBytes: aByteArray [
+	memory nextBytesPut: aByteArray
+]
+
 { #category : #relocation }
 CodeGenerator >> baseAddress [
 	^memory baseAddress
@@ -728,6 +733,11 @@ CodeGenerator >> wordSizeShift [
 { #category : #prologue }
 CodeGenerator >> callPushesReturnAddress [
 	^true
+]
+
+{ #category : #services }
+CodeGenerator >> sendSequence [
+	self subclassResponsibility
 ]
 
 { #category : #prologue }

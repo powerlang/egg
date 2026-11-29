@@ -11,7 +11,8 @@ Class {
 		'cache',
 		'format',
 		'token',
-		'tally'
+		'tally',
+		'frameMap'
 
 	],
 	#classVars : [
@@ -337,6 +338,17 @@ SendSite >> flush [
 { #category : #services }
 SendSite >> flush: aSymbol [
 	aSymbol == token ifTrue: [self flush]
+]
+
+{ #category : #accessing }
+SendSite >> frameMap [
+	"one byte per slot of the calling frame: 0 dead, 1 object, 2 native word"
+	^frameMap
+]
+
+{ #category : #accessing }
+SendSite >> frameMap: aByteArray [
+	frameMap := aByteArray
 ]
 
 { #category : #testing }

@@ -115,6 +115,11 @@ GenericAssembler >> buildFrame [
 	codegen saveCallerFrame
 ]
 
+{ #category : #basic }
+GenericAssembler >> assembleBytes: aByteArray [
+	codegen assembleBytes: aByteArray
+]
+
 { #category : #private }
 GenericAssembler >> bytes [
 	^codegen bytes
@@ -1555,6 +1560,11 @@ GenericAssembler >> roundDoubleX0intoX1 [
 { #category : #'to-cleanup' }
 GenericAssembler >> scaleFloatOnRWithA [
 	codegen scaleFloatOnRWithA
+]
+
+{ #category : #services }
+GenericAssembler >> sendSequence [
+	^codegen sendSequence
 ]
 
 { #category : #arithmetic }

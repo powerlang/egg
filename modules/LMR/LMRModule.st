@@ -126,6 +126,7 @@ LMRModule >> justLoaded [
 	OSMemory initializeCurrent.
 	Memory initializeConstants.
 	SendSite initialize.
+	SendSequence initializeFor: Kernel host platformName.
 	GlobalDispatchCache initialize.
 	self initializeMemory.
 	LMRProtoObject module namespace

@@ -117,6 +117,15 @@ NativeCode >> printOn: aStream [
 	aStream nextPutAll: self class name withArticle
 ]
 
+{ #category : #services }
+NativeCode >> sendSiteReturningTo: offset [
+	| index site |
+	index := SendSequence current literalIndexOfSendReturningTo: offset in: machineCode.
+	index isNil ifTrue: [^nil].
+	site := self at: index - self class instSize ifAbsent: nil.
+	^site class == SendSite ifTrue: [site]
+]
+
 { #category : #private }
 NativeCode >> sendSites [
 	^self select: [:literal | literal class == SendSite]

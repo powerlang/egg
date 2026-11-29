@@ -214,6 +214,15 @@ ProcessLMRStack >> returnPcAt: frame [
 ]
 
 { #category : #reifying }
+ProcessLMRStack >> sendSiteCalling: frame [
+	| code return |
+	code := self slot: CodeSlot below: (self callerOf: frame).
+	code isNativeCode ifFalse: [^nil].
+	return := ((frame + SlotSize _asPointer) _asObject _basicAt: 1) _asSmallInteger.
+	^code sendSiteReturningTo: return - code nativeCodeAddress
+]
+
+{ #category : #reifying }
 ProcessLMRStack >> callerTopOf: frame [
 	^frame
 ]
