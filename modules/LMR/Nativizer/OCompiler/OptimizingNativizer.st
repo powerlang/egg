@@ -43,7 +43,9 @@ OptimizingNativizer >> environment: aNativizationEnvironment [
 
 { #category : #allocation }
 OptimizingNativizer >> allocate [
+	"backtraces read as many frame slots as the method has temporaries, so reserve at least that many"
 	| allocator |
+	firstBlock activationRecord minimumSpills: method tempCount.
 	allocator := OptimizingRegisterAllocator new
 		abi: abi;
 		firstBlock: firstBlock.

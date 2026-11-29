@@ -94,7 +94,7 @@ OptimizingBraunAllocator >> computeTemporaryIndexes [
 	scheduledSpills do: [:value | 
 		temporaries at: value put: index.
 		index := index + 1].
-	self activationRecord temporaries: index - 1
+	self activationRecord spills: index - 1
 ]
 
 { #category : #initialization }

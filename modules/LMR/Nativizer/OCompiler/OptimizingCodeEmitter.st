@@ -871,8 +871,7 @@ OptimizingCodeEmitter >> initializeAssemblers [
 
 { #category : #private }
 OptimizingCodeEmitter >> initializeSlotsOf: anActivationContext [
-	"we use max because backtraces read as many slots as the method has temporaries, even if it spills fewer"
-	(anActivationContext spills max: method tempCount) timesRepeat: [assembler pushNil]
+	anActivationContext spills timesRepeat: [assembler pushNil]
 ]
 
 { #category : #unclassified }

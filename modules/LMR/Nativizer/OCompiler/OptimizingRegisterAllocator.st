@@ -441,7 +441,9 @@ OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
 
 { #category : #unclassified }
 OptimizingRegisterAllocator >> reserveSpaceForLocals [
-	self activationRecord temporaries: locals - 2
+	| record |
+	record := self activationRecord.
+	record spills: locals - record fixedSlots
 ]
 
 { #category : #unclassified }
