@@ -10,10 +10,16 @@ Class {
 		'firstBlock',
 		'methods',
 		'abi',
-		'environment'
+		'environment',
+		'fragmenter'
 	],
 	#category : #OCompiler
 }
+
+{ #category : #accessing }
+OptimizingMethodInliner class >> maxInlinedSize [
+	^40
+]
 
 { #category : #unclassified }
 OptimizingMethodInliner class >> on: basicBlock [
@@ -39,14 +45,50 @@ OptimizingMethodInliner >> bindVariablesOf: initialBlock with: aMessageSend [
 		instruction dissolve]
 ]
 
+{ #category : #private }
+OptimizingMethodInliner >> canInline: initialBlock [
+	| size |
+	size := 0.
+	initialBlock instructionsWithSuccessorsDo: [:inst | size := size + 1].
+	^size <= self class maxInlinedSize
+]
+
+{ #category : #private }
+OptimizingMethodInliner >> decomposed: aCompiledMethod [
+	^(OptimizingNativizer on: aCompiledMethod)
+		environment: environment;
+		abi: abi;
+		inlinedMethods: methods;
+		decompose;
+		firstBlock
+]
+
 { #category : #accessing }
 OptimizingMethodInliner >> environment: aNativizationEnvironment [
 	environment := aNativizationEnvironment
 ]
 
+{ #category : #private }
+OptimizingMethodInliner >> exactMethodFor: anInstruction [
+	| class selector method |
+	(anInstruction isMessageSend and: [anInstruction isSuper not]) ifFalse: [^nil].
+	class := anInstruction receiver type exactClass.
+	class ifNil: [^nil].
+	selector := anInstruction selector.
+	(self isLowered: selector) ifTrue: [^nil].
+	method := class instanceBehavior findMethodFor: selector.
+	method ifNil: [^nil].
+	^(self isInlinable: method) ifTrue: [method]
+]
+
 { #category : #unclassified }
 OptimizingMethodInliner >> firstBlock: aBasicBlock [
 	firstBlock := aBasicBlock
+]
+
+{ #category : #accessing }
+OptimizingMethodInliner >> fragmenter: anOptimizingInstructionFragmenter [
+	fragmenter := anOptimizingInstructionFragmenter
 ]
 
 { #category : #unclassified }
@@ -64,23 +106,52 @@ OptimizingMethodInliner >> inlinedMethodFor: aMessageSend [
 ]
 
 { #category : #unclassified }
+OptimizingMethodInliner >> inlineExact: anInstruction in: aBasicBlock [
+	| method initialBlock |
+	method := self exactMethodFor: anInstruction.
+	method ifNil: [^aBasicBlock].
+	initialBlock := self decomposed: method.
+	(self canInline: initialBlock) ifFalse: [^aBasicBlock].
+	self bindVariablesOf: initialBlock with: anInstruction.
+	^aBasicBlock inline: initialBlock replacing: anInstruction
+]
+
+{ #category : #unclassified }
+OptimizingMethodInliner >> inlineExactSends [
+	firstBlock withSuccessorsPostOrder do: [:block | self inlineExactSendsIn: block]
+]
+
+{ #category : #private }
+OptimizingMethodInliner >> inlineExactSendsIn: aBasicBlock [
+	| current |
+	current := aBasicBlock.
+	aBasicBlock instructionsAsCollection do: [:inst |
+		current := self inlineExact: inst in: current]
+]
+
+{ #category : #unclassified }
 OptimizingMethodInliner >> inlineMessages [
 	self inlineMessagesIn: firstBlock
 ]
 
 { #category : #unclassified }
 OptimizingMethodInliner >> inlineMethod: aMessageSend in: block [
-	| method nativizer initialBlock |
-	method := self inlinedMethodFor: aMessageSend.
-	nativizer := OptimizingNativizer on: method.
-	initialBlock := nativizer
-		environment: environment;
-		abi: abi;
-		inlinedMethods: methods;
-		decompose;
-		firstBlock.
+	| initialBlock |
+	initialBlock := self decomposed: (self inlinedMethodFor: aMessageSend).
 	self bindVariablesOf: initialBlock with: aMessageSend.
 	^block inline: initialBlock replacing: aMessageSend
+]
+
+{ #category : #private }
+OptimizingMethodInliner >> isInlinable: aCompiledMethod [
+	(aCompiledMethod hasBlocks or: [aCompiledMethod hasSpecialABI]) ifTrue: [^false].
+	aCompiledMethod primitiveNumber != 0 ifTrue: [^false].
+	^(environment isModuleMethod: aCompiledMethod) not
+]
+
+{ #category : #private }
+OptimizingMethodInliner >> isLowered: aSymbol [
+	^aSymbol first = $_ or: [fragmenter lowers: aSymbol]
 ]
 
 { #category : #unclassified }
@@ -99,4 +170,3 @@ OptimizingMethodInliner >> shouldInline: instruction [
 		and: [instruction isSuper not
 		and: [self selectors includes: instruction selector]]
 ]
-

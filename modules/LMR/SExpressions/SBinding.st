@@ -33,6 +33,11 @@ SBinding >> isAssociation [
 ]
 
 { #category : #testing }
+SBinding >> isBindingOf: anAssociation [
+	^false
+]
+
+{ #category : #testing }
 SBinding >> isClassBinding [
 	^false
 ]

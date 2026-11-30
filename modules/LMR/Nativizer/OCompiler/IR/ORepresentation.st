@@ -20,6 +20,11 @@ ORepresentation >> hash [
 ]
 
 { #category : #testing }
+ORepresentation >> isObject [
+	^false
+]
+
+{ #category : #testing }
 ORepresentation >> isTagged [
 	^false
 ]

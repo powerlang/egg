@@ -49,6 +49,11 @@ OUnaryOperation >> basicPrintString [
 			ifFalse: [receiver printString]) , ' ' , name , ']'
 ]
 
+{ #category : #testing }
+OUnaryOperation >> canHaveSideEffects [
+	^name == #push or: [name == #pop]
+]
+
 { #category : #unclassified }
 OUnaryOperation >> isUnaryOperation [
 	^true
@@ -64,6 +69,11 @@ OUnaryOperation >> printStringUsing: names [
 	^(receiver isInstruction
 		ifTrue: [names at: receiver]
 		ifFalse: [receiver printString]) , ' ' , name
+]
+
+{ #category : #testing }
+OUnaryOperation >> readsMemory [
+	^#(_basicFlags _largeSize _smallSize) includes: name
 ]
 
 { #category : #unclassified }

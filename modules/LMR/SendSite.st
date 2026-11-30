@@ -11,7 +11,8 @@ Class {
 		'cache',
 		'format',
 		'token',
-		'tally'
+		'tally',
+		'frameMap'
 
 	],
 	#classVars : [
@@ -337,6 +338,17 @@ SendSite >> flush [
 { #category : #services }
 SendSite >> flush: aSymbol [
 	aSymbol == token ifTrue: [self flush]
+]
+
+{ #category : #accessing }
+SendSite >> frameMap [
+	"the FrameMap of the calling frame while this send is active"
+	^frameMap
+]
+
+{ #category : #accessing }
+SendSite >> frameMap: aFrameMap [
+	frameMap := aFrameMap
 ]
 
 { #category : #testing }

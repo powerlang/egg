@@ -33,3 +33,8 @@ OAnyClass >> union: aClassSet [
 OAnyClass >> unionWithAll: aSet [
 	^self
 ]
+
+{ #category : #private }
+OAnyClass >> unionWithExact: aSet [
+	^self
+]

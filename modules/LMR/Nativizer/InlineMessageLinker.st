@@ -1239,7 +1239,8 @@ InlineMessageLinker >> emitSend: aSymbol using: anAssembler [
 	arity > 0 ifTrue: [assembler pop: assembler regA].
 	self ASSERT: arity <= 3 .
 	selector := map at: aSymbol.
-	self perform: selector
+	self perform: selector.
+	^nil
 ]
 
 { #category : #nativizing }

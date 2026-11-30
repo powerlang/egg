@@ -12,7 +12,7 @@ Class {
 { #category : #spec }
 LauncherTestsModule >> imports [
 	^{
-		#Kernel -> #(ActiveProcess ImageSegment MessageNotUnderstood ProcessLMRStack Processor WeakArray).
+		#Kernel -> #(ActiveProcess Association ImageSegment MessageNotUnderstood ProcessLMRStack Processor WeakArray).
 		#FFI -> #(ExternalLibrary ExternalMemory).
 		#LMR -> #(Memory).
 		#'FFI.Posix' -> #(DLLibrary).
@@ -666,6 +666,12 @@ LauncherTestsModule >> storesVersion: anObject [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> findsSendSites [
+	<callback: slong ()>
+	^self answerFromSendSite
+]
+
+{ #category : #entries }
 LauncherTestsModule >> readsFrames [
 	<callback: slong ()>
 	^self answerFromFrame
@@ -680,6 +686,11 @@ LauncherTestsModule >> answerFromFrame [
 ]
 
 { #category : #private }
+LauncherTestsModule >> answerFromSendSite [
+	^self callerSiteSelector == #callerSiteSelector ifTrue: [42] ifFalse: [0]
+]
+
+{ #category : #private }
 LauncherTestsModule >> callerMethod [
 	^ProcessLMRStack new codeAt: self _framePointer _asPointer
 ]
@@ -687,6 +698,18 @@ LauncherTestsModule >> callerMethod [
 { #category : #private }
 LauncherTestsModule >> callerReceiver [
 	^ProcessLMRStack new receiverAt: self _framePointer _asPointer
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerSite [
+	^ProcessLMRStack new sendSiteCalling: self _framePointer _asPointer
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerSiteSelector [
+	| site |
+	site := self callerSite.
+	^site isNil ifFalse: [site selector]
 ]
 
 { #category : #entries }
@@ -1005,6 +1028,27 @@ LauncherTestsModule >> holdsAcrossCollections [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> keepsNativesAcrossCollections [
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	^self holdsNativeAcrossCollection
+]
+
+{ #category : #private }
+LauncherTestsModule >> holdsNativeAcrossCollection [
+	"an optimized frame maps the native, so the GC must leave it as it was"
+	| young address native kept mapped |
+	young := Array with: 42.
+	address := young _asPointer.
+	native := address _asNative.
+	Memory current collectYoung.
+	kept := native _asObject _asPointer = address.
+	mapped := self callerSite frameMap notNil.
+	^kept == mapped ifTrue: [42] ifFalse: [0]
+]
+
+{ #category : #entries }
 LauncherTestsModule >> keepsSpillsBesideEnvironment [
 	<callback: slong ()>
 	self startFFI.
@@ -1108,9 +1152,62 @@ LauncherTestsModule >> reifiesBlockArguments [
 	^context arguments = #(7) ifTrue: [42] ifFalse: [0]
 ]
 
+{ #category : #entries }
+LauncherTestsModule >> hidesSlotsInBacktraces [
+	<callback: slong ()>
+	^self hidesSlotsSpilling: (1 to: 12) asArray
+]
+
+{ #category : #private }
+LauncherTestsModule >> hidesSlotsSpilling: anArray [
+	"an optimized frame keeps a native and dead spills of integers at the send; backtraces must show neither"
+	| native a b c d e f g h i j k l context hidden mapped kept |
+	native := (anArray _basicAt: 1) _asNative.
+	a := anArray _basicAt: 1.
+	b := anArray _basicAt: 2.
+	c := anArray _basicAt: 3.
+	d := anArray _basicAt: 4.
+	e := anArray _basicAt: 5.
+	f := anArray _basicAt: 6.
+	g := anArray _basicAt: 7.
+	h := anArray _basicAt: 8.
+	i := anArray _basicAt: 9.
+	j := anArray _basicAt: 10.
+	k := anArray _basicAt: 11.
+	l := anArray _basicAt: 12.
+	anArray
+		_basicAt: 1 put: a;
+		_basicAt: 2 put: b;
+		_basicAt: 3 put: c;
+		_basicAt: 4 put: d;
+		_basicAt: 5 put: e;
+		_basicAt: 6 put: f;
+		_basicAt: 7 put: g;
+		_basicAt: 8 put: h;
+		_basicAt: 9 put: i;
+		_basicAt: 10 put: j;
+		_basicAt: 11 put: k;
+		_basicAt: 12 put: l.
+	context := self reifiedCaller.
+	hidden := self showsNoIntegers: context temps.
+	mapped := self callerSite frameMap notNil.
+	kept := native _asSmallInteger = 1.
+	^(hidden == mapped and: [kept]) ifTrue: [42] ifFalse: [0]
+]
+
+{ #category : #private }
+LauncherTestsModule >> reifiedCaller [
+	^Processor activeProcess reifiedCopy topContext caller
+]
+
 { #category : #private }
 LauncherTestsModule >> reifiedFrom: anInteger [
 	^Processor activeProcess reifiedCopy topContext
+]
+
+{ #category : #private }
+LauncherTestsModule >> showsNoIntegers: aCollection [
+	^aCollection conform: [:temp | temp isSmallInteger not]
 ]
 
 { #category : #entries }
@@ -1180,4 +1277,102 @@ LauncherTestsModule >> large [
 LauncherTestsModule >> startFFI [
 	Kernel host startUp.
 	^ExternalLibrary module
+]
+
+{ #category : #entries }
+LauncherTestsModule >> bailsOutOfInvalidatedCode [
+	| method old before |
+	<callback: slong ()>
+	self startFFI.
+	method := self class >> #answerSeven.
+	old := method optimizedCode.
+	old canBeInvalidated ifFalse: [^1].
+	before := self callAnswerSeven.
+	method optimizedCode: (self class >> #answerEight) optimizedCode.
+	old invalidate ifFalse: [^2].
+	^before * 10 + self callAnswerSeven
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerEight [
+	^(Array new: 8) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerSeven [
+	^(Array new: 7) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> callAnswerSeven [
+	^self answerSeven
+]
+
+{ #category : #entries }
+LauncherTestsModule >> breaksAssumptions [
+	| assumed code fallback global before |
+	<callback: slong ()>
+	self startFFI.
+	assumed := self class >> #answerSeven.
+	code := assumed optimizedCode.
+	fallback := (self class >> #answerEight) optimizedCode.
+	self bind: 1 as: #Assumed.
+	global := namespace associationAt: #Assumed.
+	(global assumedBy: assumed fallingBackTo: fallback) ifFalse: [^1].
+	before := self callAnswerSeven.
+	self bind: 1 as: #Assumed.
+	assumed optimizedCode == code ifFalse: [^2].
+	self bind: 2 as: #Assumed.
+	(namespace associationAt: #Assumed) class == Association ifFalse: [^3].
+	^before * 10 + self callAnswerSeven
+]
+
+{ #category : #entries }
+LauncherTestsModule >> breaksImportedAssumptions [
+	| assumed fallback global before |
+	<callback: slong ()>
+	self startFFI.
+	assumed := self class >> #answerNine.
+	fallback := (self class >> #answerTen) optimizedCode.
+	self import: #Array from: #Kernel as: #AssumedImport.
+	global := namespace associationAt: #AssumedImport.
+	(global assumedBy: assumed fallingBackTo: fallback) ifFalse: [^1].
+	before := self callAnswerNine.
+	self import: #OrderedCollection from: #Kernel as: #AssumedImport.
+	^before * 100 + self callAnswerNine
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerNine [
+	^(Array new: 9) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerTen [
+	^(Array new: 10) size
+]
+
+{ #category : #private }
+LauncherTestsModule >> callAnswerNine [
+	^self answerNine
+]
+
+{ #category : #entries }
+LauncherTestsModule >> setsMarks [
+	| marked unmarked |
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	marked := Array new: 1.
+	unmarked := Array new: 1.
+	^self mark: marked unmark: unmarked
+]
+
+{ #category : #private }
+LauncherTestsModule >> mark: marked unmark: unmarked [
+	marked _beSeen.
+	unmarked _beUnseen.
+	(marked _hasBeenSeen and: [unmarked _hasBeenSeen not]) ifFalse: [^1].
+	marked _beUnseen.
+	^marked _hasBeenSeen ifTrue: [2] ifFalse: [42]
 ]

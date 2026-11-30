@@ -26,6 +26,11 @@ SMessage class >> new [
 
 ]
 
+{ #category : #accessing }
+SMessage class >> optimizedSelectors [
+	^#(== = + - < <= > >= bitAnd: bitOr: bitXor: & |)
+]
+
 { #category : #printing }
 SMessage >> acceptVisitor: visitor [
 	^visitor visitMessage: self
@@ -94,6 +99,13 @@ SMessage >> isMessage [
 	^true
 ]
 
+{ #category : #testing }
+SMessage >> isOptimized [
+	^receiver isSuper not
+		and: [arguments size = 1
+		and: [self class optimizedSelectors includes: selector]]
+]
+
 { #category : #printing }
 SMessage >> methodFor: requiredType [
 	| type |
@@ -103,6 +115,13 @@ SMessage >> methodFor: requiredType [
 		type == requiredType
 			ifTrue: [ ^ cache at: i + 1 ] ].
 	^ nil
+]
+
+{ #category : #enumerating }
+SMessage >> nodesDo: aBlock [
+	aBlock value: self.
+	receiver nodesDo: aBlock.
+	arguments do: [:argument | argument nodesDo: aBlock]
 ]
 
 { #category : #printing }
@@ -139,4 +158,10 @@ SMessage >> selector [
 { #category : #printing }
 SMessage >> selector: aSelector [
 	selector := aSelector
+]
+
+{ #category : #testing }
+SMessage >> storesInto: anAssociation [
+	^(receiver storesInto: anAssociation)
+		or: [arguments anySatisfy: [:argument | argument storesInto: anAssociation]]
 ]

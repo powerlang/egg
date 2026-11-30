@@ -12,7 +12,7 @@ Class {
 Aarch64Module >> imports [
 	^{
 		#Kernel -> #(ByteArray Character Dictionary Integer OrderedCollection ProtoObject).
-		#LMR -> #(NativeCode).
+		#LMR -> #(ARM64SendSequence NativeCode).
 		#'LMR.Nativizer.Assembly' -> #(ABI Assembler GenericAssembler CodeGenerator RelocatableBuffer RelocationFixup)
 	}
 ]

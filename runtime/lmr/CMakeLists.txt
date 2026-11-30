@@ -38,7 +38,7 @@ function(lmr_executable target)
         set_property(TARGET ${target} PROPERTY ENABLE_EXPORTS ON)
         target_link_options(${target} PRIVATE -Wl,-dead_strip)
     elseif(UNIX)
-        target_link_options(${target} PRIVATE -Wl,--gc-sections -Wl,--export-dynamic-symbol=egg_flush_icache)
+        target_link_options(${target} PRIVATE -Wl,--gc-sections -Wl,--export-dynamic-symbol=egg_flush_icache -Wl,--export-dynamic-symbol=egg_patch_code)
     endif()
 endfunction()
 

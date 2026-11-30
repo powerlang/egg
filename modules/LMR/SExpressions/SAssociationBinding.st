@@ -41,6 +41,11 @@ SAssociationBinding >> isAssociation [
 ]
 
 { #category : #testing }
+SAssociationBinding >> isBindingOf: anAssociation [
+	^association == anAssociation
+]
+
+{ #category : #testing }
 SAssociationBinding >> isConstant [
 	^ false
 ]

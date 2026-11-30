@@ -31,6 +31,11 @@ SDynamicBinding >> assign: value within: anEvaluationContext ifUnbound: aClosure
 	cache assign: value within: anEvaluationContext
 ]
 
+{ #category : #testing }
+SDynamicBinding >> isBindingOf: anAssociation [
+	^name == anAssociation key
+]
+
 { #category : #accessing }
 SDynamicBinding >> isDynamic [
 	^true

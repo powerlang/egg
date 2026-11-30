@@ -5,7 +5,7 @@
 
 Class {
 	#name : #NativeCode,
-	#superclass : #Object,
+	#superclass : #Array,
 	#type : #variable,
 	#instVars : [
 		'machineCode',
@@ -27,6 +27,11 @@ NativeCode class >> withAll: aCollection [
 	^nc
 ]
 
+{ #category : #comparing }
+NativeCode >> = anObject [
+	^self == anObject
+]
+
 { #category : #accessing }
 NativeCode >> block [
 	^compiledCode
@@ -40,6 +45,11 @@ NativeCode >> block: aCompiledBlock [
 { #category : #accessing }
 NativeCode >> bytes [
 	^machineCode
+]
+
+{ #category : #testing }
+NativeCode >> canBeInvalidated [
+	^machineCode size >= BailOutJump current bytes size
 ]
 
 { #category : #accessing }
@@ -77,6 +87,17 @@ NativeCode >> entryPoint [
 	^machineCode oop
 ]
 
+{ #category : #comparing }
+NativeCode >> hash [
+	^self basicHash
+]
+
+{ #category : #services }
+NativeCode >> invalidate [
+	"send sites that cached this code still jump here; make them bail out to the code the method has now"
+	^Kernel host patchCode: machineCode _oop with: BailOutJump current bytes
+]
+
 { #category : #testing }
 NativeCode >> isNativeCode [
 	^true
@@ -102,8 +123,27 @@ NativeCode >> newEnvironment: anInteger [
 	^Array new: anInteger
 ]
 
-{ #category : #private }
-NativeCode >> sendSites [
-	^self select: [:obj | obj class == SendSite]
+{ #category : #printing }
+NativeCode >> printOn: aStream [
+	aStream nextPutAll: self class name withArticle
 ]
 
+{ #category : #services }
+NativeCode >> sendSiteReturningTo: offset [
+	| index site |
+	offset > machineCode size ifTrue: [^nil].
+	index := SendSequence current literalIndexOfSendReturningTo: offset in: machineCode.
+	index isNil ifTrue: [^nil].
+	site := self at: index - self class instSize ifAbsent: nil.
+	^site class == SendSite ifTrue: [site]
+]
+
+{ #category : #private }
+NativeCode >> sendSites [
+	^self select: [:literal | literal class == SendSite]
+]
+
+{ #category : #accessing }
+NativeCode >> species [
+	^Array
+]

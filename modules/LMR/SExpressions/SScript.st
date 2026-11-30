@@ -38,6 +38,12 @@ SScript >> initialize [
 	statements := #()
 ]
 
+{ #category : #enumerating }
+SScript >> nodesDo: aBlock [
+	aBlock value: self.
+	statements do: [:statement | statement nodesDo: aBlock]
+]
+
 { #category : #accessing }
 SScript >> optimizedCode: anObject [
 	^ self compiledCode optimizedCode: anObject
@@ -50,6 +56,16 @@ SScript >> printOn: aStream indent: anInteger [
 		separatedBy: [aStream nextPutAll: '.'; cr]
 ]
 
+{ #category : #enumerating }
+SScript >> sendIds [
+	| ids |
+	ids := IdentityDictionary new.
+	self nodesDo: [:node |
+		(node isMessage or: [node isCascadeMessage])
+			ifTrue: [ids at: node put: ids size + 1]].
+	^ids
+]
+
 { #category : #printing }
 SScript >> statements [
 	^statements
@@ -58,6 +74,11 @@ SScript >> statements [
 { #category : #printing }
 SScript >> statements: aCollection [
 	statements := aCollection
+]
+
+{ #category : #testing }
+SScript >> storesInto: anAssociation [
+	^statements anySatisfy: [:statement | statement storesInto: anAssociation]
 ]
 
 { #category : #printing }

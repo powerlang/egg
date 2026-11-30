@@ -290,9 +290,9 @@ OptimizingBlockInliner >> inlineTimesRepeat: message in: block [
 	^self
 		inlineLoop: message
 		in: block
-		from: one
-		to: message receiver
-		by: 1
+		from: message receiver
+		to: one
+		by: -1
 ]
 
 { #category : #unclassified }

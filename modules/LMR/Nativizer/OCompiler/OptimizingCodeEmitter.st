@@ -221,6 +221,20 @@ OptimizingCodeEmitter >> assembleBasicULongAtPutConstant: instruction [
 	assembler store: value e in: base index: position
 ]
 
+{ #category : #private }
+OptimizingCodeEmitter >> assembleBeSeen: instruction [
+	self updateMarkByteOf: instruction with: [:byte :mask | assembler or: byte with: mask]
+]
+
+{ #category : #private }
+OptimizingCodeEmitter >> assembleBeUnseen: instruction [
+	"or then xor clears the bit without a register for the inverted mask"
+	self updateMarkByteOf: instruction with: [:byte :mask |
+		assembler
+			or: byte with: mask;
+			xor: byte with: mask]
+]
+
 { #category : #unclassified }
 OptimizingCodeEmitter >> assembleBitAnd: instruction [
 	| left right |
@@ -448,12 +462,16 @@ OptimizingCodeEmitter >> assembleFrom: aBasicBlock [
 
 { #category : #unclassified }
 OptimizingCodeEmitter >> assembleGenericMessageSend: instruction [
-	instruction isSuper ifTrue: [
-		^messageLinker
-			emitSendSuper: instruction selector
-			from: instruction classBinding
-			using: assembler].
-	self assembleLookup: instruction selector
+	| site |
+	site := instruction isSuper
+		ifTrue: [
+			messageLinker
+				emitSendSuper: instruction selector
+				from: instruction classBinding
+				using: assembler]
+		ifFalse: [self assembleLookup: instruction selector].
+	site ifNil: [^self].
+	site frameMap: instruction frameMap
 ]
 
 { #category : #unclassified }
@@ -488,6 +506,20 @@ OptimizingCodeEmitter >> assembleGreaterEqualConstant: instruction [
 		assembleCompareConstant: instruction
 		jumpTrue: [:label | assembler jumpIfGreaterOrEqualSignedTo: label]
 		jumpFalse: [:label | assembler jumpIfLessSignedTo: label]
+]
+
+{ #category : #private }
+OptimizingCodeEmitter >> assembleHasBeenSeen: instruction [
+	| address mask |
+	address := allocation at: instruction left.
+	mask := allocation at: instruction right.
+	assembler
+		loadZeroExtendByte: assembler regV from: address atOffset: 0;
+		test: assembler regV with: mask.
+	self
+		assembleJumpTrue: [:label | assembler jumpIfNotZeroTo: label]
+		orJumpFalse: [:label | assembler jumpIfZeroTo: label]
+		in: instruction
 ]
 
 { #category : #unclassified }
@@ -553,7 +585,7 @@ OptimizingCodeEmitter >> assembleLoadConstant: value to: register [
 
 { #category : #unclassified }
 OptimizingCodeEmitter >> assembleLookup: selector [
-	messageLinker emitSend: selector using: assembler
+	^messageLinker emitSend: selector using: assembler
 ]
 
 { #category : #unclassified }
@@ -588,6 +620,35 @@ OptimizingCodeEmitter >> assembleLowerEqualConstant: instruction [
 		assembleCompareConstant: instruction
 		jumpTrue: [:label | assembler jumpIfLessOrEqualSignedTo: label]
 		jumpFalse: [:label | assembler jumpIfGreaterSignedTo: label]
+]
+
+{ #category : #private }
+OptimizingCodeEmitter >> assembleMarkAddress: instruction [
+	| object address |
+	object := allocation at: instruction receiver.
+	address := allocation at: instruction.
+	assembler
+		move: object to: assembler regV;
+		shiftRight: assembler regV byImm: 32;
+		shiftLeft: assembler regV byImm: 32.
+	self assembleCopyIfNeeded: object to: address.
+	assembler
+		shiftLeft: address byImm: 32;
+		shiftRight: address byImm: 38;
+		add: assembler regV to: address
+]
+
+{ #category : #private }
+OptimizingCodeEmitter >> assembleMarkMask: instruction [
+	| object mask |
+	object := allocation at: instruction receiver.
+	mask := allocation at: instruction.
+	assembler
+		move: object to: assembler regV;
+		shiftRight: assembler regV byImm: 3;
+		and: assembler regV withImm: 7;
+		moveImm: 1 to: mask;
+		shiftLeft: mask by: assembler regV
 ]
 
 { #category : #unclassified }
@@ -860,6 +921,11 @@ OptimizingCodeEmitter >> initializeAssemblers [
 		at: #_largeSize put: #ExtendedSize;
 		at: #_largeSize: put: #ExtendedSizePut;
 		at: #_isSmallInteger put: #IsSmallInteger;
+		at: #_beSeen put: #BeSeen;
+		at: #_beUnseen put: #BeUnseen;
+		at: #_hasBeenSeen put: #HasBeenSeen;
+		at: #_markAddress put: #MarkAddress;
+		at: #_markMask put: #MarkMask;
 		at: #_transferControlTo: put: #TransferControlTo;
 		at: #negate put: #Negate;
 		at: #push put: #Push;
@@ -871,8 +937,7 @@ OptimizingCodeEmitter >> initializeAssemblers [
 
 { #category : #private }
 OptimizingCodeEmitter >> initializeSlotsOf: anActivationContext [
-	"we use max because backtraces read as many slots as the method has temporaries, even if it spills fewer"
-	(anActivationContext spills max: method tempCount) timesRepeat: [assembler pushNil]
+	anActivationContext spills timesRepeat: [assembler pushNil]
 ]
 
 { #category : #unclassified }
@@ -884,7 +949,7 @@ OptimizingCodeEmitter >> jumpWasAssembledInComparison: aConditionalJump [
 	prev allUses size != 1 ifTrue: [^false].
 	prev class == OMessageSend ifTrue: [^false].
 	(prev isKindOf: OBinaryOperation) ifTrue: [
-		(#(< <= = == ~= != >= >) includes: prev name) ifTrue: [^true].
+		(#(< <= = == ~= != >= > _hasBeenSeen) includes: prev name) ifTrue: [^true].
 		(#(_basicAt:) includes: prev name) ifTrue: [^false]].
 	prev class == OUnaryOperation ifTrue: [^prev name == #_isSmallInteger].
 	self halt
@@ -925,6 +990,17 @@ OptimizingCodeEmitter >> savesPreviousSelf [
 { #category : #unclassified }
 OptimizingCodeEmitter >> selectorFor: instruction [
 	^assemblers at: instruction name
+]
+
+{ #category : #private }
+OptimizingCodeEmitter >> updateMarkByteOf: instruction with: operation [
+	| address mask byte |
+	address := allocation at: instruction left.
+	mask := allocation at: instruction right.
+	byte := assembler regV.
+	assembler loadZeroExtendByte: byte from: address atOffset: 0.
+	operation value: byte value: mask.
+	assembler storeByte: byte byte in: address offset: 0
 ]
 
 { #category : #unclassified }

@@ -108,7 +108,7 @@ LookupNativizer >> otherLookupMethods [
 		add: (self method: #picStub of: LMRModule);
 		add: (self method: #prepareForExecution of: CompiledMethod);
 		add: (self method: #isNativized of: CompiledMethod);
-		add: (self method: #optimizedCode of: CompiledMethod);
+		add: (self method: #optimizedCode of: CompiledCode);
 		add: (self method: #selector of: CompiledMethod);
 		add: (self method: #code of: NativeCode);
 		add: (self method: #compiledCode of: NativeCode);

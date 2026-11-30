@@ -43,11 +43,15 @@ OptimizingNativizer >> environment: aNativizationEnvironment [
 
 { #category : #allocation }
 OptimizingNativizer >> allocate [
-	| allocator |
+	| allocator allocation |
 	allocator := OptimizingRegisterAllocator new
 		abi: abi;
 		firstBlock: firstBlock.
-	^allocator doAllocation
+	allocation := allocator doAllocation.
+	allocator frameMapper
+		activationRecord: firstBlock activationRecord;
+		mapFrom: firstBlock.
+	^allocation
 ]
 
 { #category : #unclassified }
@@ -113,7 +117,7 @@ OptimizingNativizer >> defaultInlinedMethods [
 		add: LMRProtoObject >> #_cachedLookup:in:;
 		add: CompiledMethod >> #prepareForExecution;
 		add: CompiledMethod >> #isNativized;
-		add: CompiledMethod >> #optimizedCode;
+		add: CompiledCode >> #optimizedCode;
 		add: CompiledMethod >> #blockCount;
 		add: CompiledMethod >> #literalIndexFrom:;
 		add: CompiledBlock >> #argumentCount;
@@ -180,6 +184,20 @@ OptimizingNativizer >> inlinedMethods: aCollection [
 ]
 
 { #category : #unclassified }
+OptimizingNativizer >> inlineExactSends [
+	| fragmenter inliner |
+	(environment isModuleMethod: method) ifTrue: [^self].
+	fragmenter := OptimizingInstructionFragmenter new abi: abi.
+	inliner := (OptimizingMethodInliner on: firstBlock)
+		abi: abi;
+		environment: environment;
+		methods: self inlinedMethods;
+		fragmenter: fragmenter;
+		yourself.
+	inliner inlineExactSends
+]
+
+{ #category : #unclassified }
 OptimizingNativizer >> inlineMethods [
 	(OptimizingMethodInliner on: firstBlock)
 		abi: abi;
@@ -221,6 +239,8 @@ OptimizingNativizer >> nativize [
 	self
 		decompose;
 		inferTypes;
+		inlineExactSends;
+		inferTypes;
 		fragmentInstructions;
 		inferTypes;
 		simplifyCFG;
@@ -228,7 +248,8 @@ OptimizingNativizer >> nativize [
 		simplifyCFG;
 		pruneParameters;
 		removeUnusedOperations;
-		splitCriticalEdges.
+		splitCriticalEdges;
+		rematerializeAddresses.
 	allocation := self allocate.
 	self
 		enforceTwoAddressCodeUsing: allocation;
@@ -242,6 +263,11 @@ OptimizingNativizer >> pruneParameters [
 ]
 
 { #category : #unclassified }
+OptimizingNativizer >> rematerializeAddresses [
+	OAddressRematerializer new rematerializeFrom: firstBlock
+]
+
+{ #category : #unclassified }
 OptimizingNativizer >> removeRedundantCode [
 	OptimizingValueNumbering new workFrom: firstBlock
 ]
@@ -249,10 +275,7 @@ OptimizingNativizer >> removeRedundantCode [
 { #category : #unclassified }
 OptimizingNativizer >> removeUnusedOperations [
 	firstBlock asReversePostOrderInstructionsCollection reverseDo: [:instruction |
-		(instruction isUsed not and: [
-			(instruction producesSmallInteger
-				and: [instruction isConstant or: [instruction isPrimitiveOperation]])
-				or: [instruction isUnaryOperation and: [#(#copy #copyResult) includes: instruction name]]])
+		(instruction isUsed not and: [instruction canHaveSideEffects not])
 			ifTrue: [instruction dissolve]]
 ]
 

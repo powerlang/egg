@@ -35,6 +35,13 @@ SCascade >> messages: aCollection [
 	messages := aCollection
 ]
 
+{ #category : #enumerating }
+SCascade >> nodesDo: aBlock [
+	aBlock value: self.
+	receiver nodesDo: aBlock.
+	messages do: [:message | message nodesDo: aBlock]
+]
+
 { #category : #accessing }
 SCascade >> receiver [
 	^receiver
@@ -43,4 +50,10 @@ SCascade >> receiver [
 { #category : #accessing }
 SCascade >> receiver: anSExpression [
 	receiver := anSExpression
+]
+
+{ #category : #testing }
+SCascade >> storesInto: anAssociation [
+	^(receiver storesInto: anAssociation)
+		or: [messages anySatisfy: [:message | message storesInto: anAssociation]]
 ]

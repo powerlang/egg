@@ -24,6 +24,12 @@ OptimizingValueNumbering >> addNewName: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingValueNumbering >> forgetMemoryReads [
+	hashes removeAllSuchThat: [:value | value isInstruction and: [value readsMemory]].
+	stores do: [:hash | hashes removeKey: hash ifAbsent: nil]
+]
+
+{ #category : #unclassified }
 OptimizingValueNumbering >> hashOfLoadConstant: instruction [
 	^self nameOfConstant: instruction value
 ]
@@ -45,6 +51,19 @@ OptimizingValueNumbering >> isStillAlive: block [
 	^block withPredecessors includes: firstBlock
 ]
 
+{ #category : #private }
+OptimizingValueNumbering >> moveJustBefore: aConditionalJump [
+	"the emitter jumps on the processor flags of a comparison only when the comparison is
+	right before the jump; otherwise it materializes a Boolean and compares it"
+	| variable previous |
+	variable := aConditionalJump variable.
+	previous := aConditionalJump prev.
+	[previous isConstant] whileTrue: [previous := previous prev].
+	(previous == variable and: [previous !== aConditionalJump prev]) ifFalse: [^self].
+	variable remove.
+	aConditionalJump beforeInsert: variable
+]
+
 { #category : #unclassified }
 OptimizingValueNumbering >> nameOf: instruction [
 	^names at: instruction
@@ -57,6 +76,7 @@ OptimizingValueNumbering >> nameOfConstant: anObject [
 
 { #category : #unclassified }
 OptimizingValueNumbering >> processMemoryStore: value as: storeHash andLoads: loadHash [
+	self forgetMemoryReads.
 	stores add: loadHash.
 	hashes
 		at: loadHash
@@ -125,6 +145,7 @@ OptimizingValueNumbering >> valueBranchTo: aBasicBlock [
 
 { #category : #private }
 OptimizingValueNumbering >> valueOf: hash be: instruction [
+	instruction canHaveSideEffects ifTrue: [^self forgetMemoryReads].
 	hashes at: hash ifPresent: [:value | | copy |
 		copy := instruction replaceWithCopyOf: value.
 		self addNewName: copy.
@@ -225,6 +246,7 @@ OptimizingValueNumbering >> resultOfBinaryWithBothConstants: aBinaryInstruction 
 { #category : #unclassified }
 OptimizingValueNumbering >> visitBranch: branch [
 	| hash receiver |
+	self moveJustBefore: branch.
 	receiver := self nameOf: branch variable.
 	hash := 'branch' , receiver.
 	hashes at: hash ifPresent: [:outcome | 
@@ -261,12 +283,7 @@ OptimizingValueNumbering >> visitLoadImplicit: instruction [
 
 { #category : #unclassified }
 OptimizingValueNumbering >> visitMessageSend: instruction [
-	| loads |
-	loads := names keys select: [:instr |
-		instr isPrimitiveOperation
-			and: [#(_basicAt: _byteAt: _basicFlags) includes: instr name]].
-	loads do: [:load | hashes removeAllSuchThat: [:value | value = load]].
-	stores do: [:hash | hashes removeKey: hash ifAbsent: nil]
+	self forgetMemoryReads
 ]
 
 { #category : #unclassified }
@@ -301,7 +318,7 @@ OptimizingValueNumbering >> visitTernary: instruction [
 OptimizingValueNumbering >> visitUnary: instruction [
 	"a merged _asNative lives longer and may be spilled, and the GC can't tell natives from objects"
 	| hash |
-	(#(push _asNative) includes: instruction name) ifTrue: [^self].
+	(#(push _asNative _markAddress _markMask) includes: instruction name) ifTrue: [^self].
 	hash := self hashOfUnary: instruction.
 	self valueOf: hash be: instruction
 ]

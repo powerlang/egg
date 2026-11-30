@@ -74,6 +74,11 @@ SExpression >> isSuper [
 	^ false
 ]
 
+{ #category : #enumerating }
+SExpression >> nodesDo: aBlock [
+	aBlock value: self
+]
+
 { #category : #testing }
 SExpression >> printOn: aStream [
 	self printOn: aStream indent: 0
@@ -82,4 +87,9 @@ SExpression >> printOn: aStream [
 { #category : #testing }
 SExpression >> printOn: aStream indent: anInteger [
 	super printOn: aStream
+]
+
+{ #category : #testing }
+SExpression >> storesInto: anAssociation [
+	^false
 ]

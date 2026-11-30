@@ -42,6 +42,11 @@ OBinaryOperation >> atOperand: operandName put: instruction [
 ]
 
 { #category : #testing }
+OBinaryOperation >> canHaveSideEffects [
+	^#(_basicFlags: _beSeen _beUnseen _largeSize: _smallSize: _transferControlTo:) includes: name
+]
+
+{ #category : #testing }
 OBinaryOperation >> checksOverflow [
 	^(#(+ - *) includes: name)
 		and: [next isConditionalJump and: [next variable == self]]
@@ -71,6 +76,11 @@ OBinaryOperation >> negateOperation [
 	name == #'<=' ifTrue: [^name := #'>'].
 	name == #'>' ifTrue: [^name := #'<='].
 	name == #'>=' ifTrue: [name := #'<']
+]
+
+{ #category : #testing }
+OBinaryOperation >> readsMemory [
+	^#(_basicAt: _basicULongAt: _byteAt: _hasBeenSeen) includes: name
 ]
 
 { #category : #unclassified }

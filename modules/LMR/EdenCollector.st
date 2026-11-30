@@ -170,7 +170,7 @@ EdenCollector >> newspaceIsReferredBy: object [
 	| max slot |
 	object _isSmallInteger ifTrue: [^false].
 	max := object _isBytes ifTrue: [0] ifFalse: [object _size].
-	slot := object _longSlotAt: 0.
+	slot := object behavior.
 	(slot _isSmallInteger not
 		and: [slot _asPointer between: youngBase and: youngLimit])
 		ifTrue: [^true].
@@ -275,11 +275,11 @@ EdenCollector >> restoreRememberedSet [
 { #category : #cleaning }
 EdenCollector >> scanBehavior: current [
 	| behavior moved |
-	behavior := current _longSlotAt: 0.
+	behavior := current behavior.
 	behavior _isSmallInteger ifTrue: [^behavior].
 	(self newspaceIncludes: behavior) ifTrue: [
 		moved := self copyOf: behavior.
-		^current _longSlotAt: 0 put: moved].
+		^current _basicULongAt: 0 put: moved].
 	^behavior
 ]
 
@@ -400,7 +400,7 @@ EdenCollector >> validate: anObject [
 	Check that no slot has been left pointing to wiped out space (anything in new space not pointing to toSpace).
 	"
 	| behavior |
-	behavior := anObject _longSlotAt: 0.
+	behavior := anObject behavior.
 	((self newspaceIncludes: behavior) andNot: [toSpace includes: behavior])
 		ifTrue: [anObject _error: 'A young object was left outside of to-space'].
 	1 to: anObject _pointersSize do: [:i | | slot |

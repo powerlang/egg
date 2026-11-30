@@ -12,7 +12,10 @@ Class {
 		'isReceiver',
 		'argumentsCount',
 		'classBinding',
-		'environment'
+		'environment',
+		'sendIds',
+		'method',
+		'stack'
 	],
 	#pools : [
 		'ClosureElementTypes'
@@ -23,6 +26,14 @@ Class {
 { #category : #unclassified }
 OptimizingVisitor class >> new [
 	^self basicNew initialize
+]
+
+{ #category : #private }
+OptimizingVisitor >> argument: aNode of: aMessageNode [
+	| value |
+	value := aNode acceptVisitor: self.
+	aMessageNode isInlined ifFalse: [stack add: value].
+	^value
 ]
 
 { #category : #private }
@@ -102,7 +113,8 @@ OptimizingVisitor >> environmentAt: anInteger put: operation [
 OptimizingVisitor >> initialize [
 	firstBlock := OBasicBlock new.
 	currentBlock := firstBlock.
-	isReceiver := true
+	isReceiver := true.
+	stack := OrderedCollection new
 ]
 
 { #category : #private }
@@ -148,6 +160,35 @@ OptimizingVisitor >> isReceiver [
 ]
 
 { #category : #private }
+OptimizingVisitor >> isSelfSend: aMessageNode [
+	| receiver |
+	receiver := aMessageNode receiver.
+	^receiver isIdentifier and: [receiver isSelfOrSuper]
+]
+
+{ #category : #private }
+OptimizingVisitor >> keepsReceiverOf: aMessageNode [
+	^aMessageNode isOptimized not and: [self pushesReceiverOf: aMessageNode]
+]
+
+{ #category : #private }
+OptimizingVisitor >> noteFrameOf: aMessageSend at: aMessageNode [
+	| pending state |
+	pending := stack copy.
+	(self keepsReceiverOf: aMessageNode) ifTrue: [pending add: aMessageSend receiver].
+	state := OFrameState on: method at: aMessageSend sendId.
+	state stack: pending environment: environment.
+	aMessageSend frameState: state
+]
+
+{ #category : #private }
+OptimizingVisitor >> pushesReceiverOf: aMessageNode [
+	aMessageNode isCascadeMessage ifTrue: [^false].
+	aMessageNode isInlined ifTrue: [^false].
+	^(self isSelfSend: aMessageNode) not and: [aMessageNode arguments notEmpty]
+]
+
+{ #category : #private }
 OptimizingVisitor >> read: aBinding [
 	| read |
 	read := OReadVariable binding: aBinding.
@@ -157,15 +198,21 @@ OptimizingVisitor >> read: aBinding [
 
 { #category : #unclassified }
 OptimizingVisitor >> send: aMessageNode to: anInstruction [
-	| arguments send block |
+	| depth arguments send block id |
 	block := currentBlock.
+	depth := stack size.
+	(self pushesReceiverOf: aMessageNode) ifTrue: [stack add: anInstruction].
 	arguments := aMessageNode arguments
-		collect: [:node | node acceptVisitor: self].
+		collect: [:node | self argument: node of: aMessageNode].
+	self shrinkStackTo: depth.
 	send := OMessageSend
 		receiver: anInstruction
 		selector: aMessageNode selector value asSymbol
 		arguments: arguments.
+	id := sendIds at: aMessageNode.
+	send sendId: id.
 	aMessageNode receiver isSuper ifTrue: [send beSuperFrom: classBinding].
+	aMessageNode isInlined ifFalse: [self noteFrameOf: send at: aMessageNode].
 	block add: send.
 	^send
 ]
@@ -176,6 +223,11 @@ OptimizingVisitor >> send: aSymbol to: receiver with: arguments [
 	send := OMessageSend receiver: receiver selector: aSymbol arguments: arguments.
 	currentBlock add: send.
 	^send
+]
+
+{ #category : #private }
+OptimizingVisitor >> shrinkStackTo: depth [
+	[stack size > depth] whileTrue: [stack removeLast]
 ]
 
 { #category : #unclassified }
@@ -256,6 +308,8 @@ OptimizingVisitor >> visitMethod: aMethodNode [
 	self insertDefineArgument: #activationRecord; insertDefineArgument: #self.
 	argumentsCount := aMethodNode compiledCode argumentCount.
 	classBinding := aMethodNode compiledCode classBinding.
+	method := aMethodNode compiledCode.
+	sendIds := aMethodNode sendIds.
 	1 to: argumentsCount do: [:i | self insertDefineArgument: ('arg', i printString) asSymbol].
 	self initializeEnvironmentFor: aMethodNode compiledCode.
 	self visitScript: aMethodNode.
@@ -290,4 +344,3 @@ OptimizingVisitor >> visitScript: aScriptNode [
 OptimizingVisitor >> visitSelector: aSelectorNode [
 	
 ]
-

@@ -14,6 +14,11 @@ OClassSet >> = anObject [
 	^self class == anObject class
 ]
 
+{ #category : #accessing }
+OClassSet >> exactClass [
+	^nil
+]
+
 { #category : #comparing }
 OClassSet >> hash [
 	^self class hash

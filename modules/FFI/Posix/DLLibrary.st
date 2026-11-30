@@ -39,3 +39,8 @@ DLLibrary >> lastError [
 	cstring := ExternalMemory at: address.
 	String fromMemory: cstring
 ]
+
+{ #category : #memory }
+DLLibrary >> patchCode: address with: bytes size: size [
+	<cdecl: sint egg_patch_code (pointer, pointer, uint64)>
+]

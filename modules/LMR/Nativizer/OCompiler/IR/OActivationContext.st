@@ -8,7 +8,7 @@ Class {
 	#superclass : #OLoadImplicit,
 	#instVars : [
 		'hasFrame',
-		'temporaries',
+		'spills',
 		'storesPreviousSelf',
 		'loadsOwnNativeCode',
 		'keepsEnvironment'
@@ -62,7 +62,8 @@ OActivationContext >> initialize [
 	hasFrame := false.
 	storesPreviousSelf := false.
 	loadsOwnNativeCode := false.
-	keepsEnvironment := false
+	keepsEnvironment := false.
+	spills := 0
 ]
 
 { #category : #testing }
@@ -77,18 +78,13 @@ OActivationContext >> savesPreviousSelf [
 
 { #category : #accessing }
 OActivationContext >> spills [
-	^temporaries + 2 - self fixedSlots
+	^spills
 ]
 
 { #category : #accessing }
-OActivationContext >> temporaries [
-	^temporaries
-]
-
-{ #category : #accessing }
-OActivationContext >> temporaries: aNumber [
-	temporaries := aNumber.
-	aNumber > 0 ifTrue: [self haveFrame]
+OActivationContext >> spills: anInteger [
+	spills := anInteger.
+	(spills > 0 or: [keepsEnvironment]) ifTrue: [self haveFrame]
 ]
 
 { #category : #testing }

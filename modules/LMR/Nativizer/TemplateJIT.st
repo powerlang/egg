@@ -10,7 +10,9 @@ Class {
 		'stackCount',
 		'fallbacks',
 		'activeScript',
-		'assembler'
+		'assembler',
+		'sendIds',
+		'resumePoints'
 	],
 	#pools : [
 		'ClosureElementTypes'
@@ -104,6 +106,7 @@ TemplateJIT >> loadAssociationValue: anAssociation [
 
 { #category : #services }
 TemplateJIT >> storeAssociation: anAssociation value: dummy [
+	anAssociation isWatched ifTrue: [^self storeWatchedAssociation: anAssociation].
 	assembler loadAwithLiteral: anAssociation.
 	self storeRinAssociationA
 ]
@@ -471,13 +474,10 @@ TemplateJIT >> emitSend: selector super: aBoolean [
 ]
 
 { #category : #services }
-TemplateJIT >> inlinesBinary: anSMessage [
-	| selector |
-	anSMessage receiver isSuper ifTrue: [ ^ false ].
-	anSMessage arguments size = 1 ifFalse: [ ^ false ].
-	selector := anSMessage selector.
-	selector isSymbol ifFalse: [ selector := method at: selector ].
-	^ BinaryMessageNativizer inlinedSelectors includes: selector
+TemplateJIT >> emitSendOf: anSMessage super: aBoolean [
+	self emitSend: anSMessage selector super: aBoolean.
+	stackCount := stackCount - anSMessage arguments size.
+	self noteResumePointOf: anSMessage
 ]
 
 { #category : #services }
@@ -730,6 +730,14 @@ TemplateJIT >> nilLiteral [
 	assembler loadRwithNil
 ]
 
+{ #category : #'resume points' }
+TemplateJIT >> noteResumePointOf: anSMessage [
+	| id point |
+	id := sendIds at: anSMessage ifAbsent: [^self].
+	point := ResumePoint new id: id pc: assembler currentAddress depth: stackCount.
+	resumePoints add: point
+]
+
 { #category : #services }
 TemplateJIT >> popR [
 	assembler popR.
@@ -768,6 +776,7 @@ TemplateJIT >> resetFor: aCompiledMethod [
 	method := aCompiledMethod.
 	fallbacks := OrderedCollection new.
 	remainingBlocks := OrderedCollection new.
+	resumePoints := OrderedCollection new.
 	fixed := aCompiledMethod hasBlocks ifTrue: [4] ifFalse: [2].
 	stackCount := aCompiledMethod tempCount + fixed.
 	assembler reset
@@ -778,6 +787,11 @@ TemplateJIT >> resetForBlock: anSBlock [
 	fallbacks := OrderedCollection new.
 	stackCount := anSBlock tempCount + 4.
 	assembler reset
+]
+
+{ #category : #accessing }
+TemplateJIT >> resumePoints [
+	^resumePoints
 ]
 
 { #category : #services }
@@ -810,6 +824,16 @@ TemplateJIT >> sendMustBeBoolean [
 { #category : #services }
 TemplateJIT >> storeRInStack: index [
 	assembler storeRinFPindex: 1 - index
+]
+
+{ #category : #services }
+TemplateJIT >> storeWatchedAssociation: anAssociation [
+	"value: answers the association, so a second push keeps the assigned value"
+	self pushR; pushR.
+	assembler loadRwithLiteral: anAssociation.
+	self emitSend: #value:.
+	stackCount := stackCount - 1.
+	self popR
 ]
 
 { #category : #services }
@@ -917,8 +941,7 @@ TemplateJIT >> visitCascadeMessage: anSCascadeMessage receiver: index super: aBo
 			self pushR ].
 	self
 		loadRwithStack: index;
-		emitSend: anSCascadeMessage selector super: aBoolean.
-	stackCount := stackCount - arguments size
+		emitSendOf: anSCascadeMessage super: aBoolean
 ]
 
 { #category : #services }
@@ -950,7 +973,7 @@ TemplateJIT >> visitMessage: anSMessage [
 	| receiver |
 	anSMessage isInlined
 		ifTrue: [ ^ self visitInlinedMessage: anSMessage ].
-	(anSMessage isOptimized or: [ self inlinesBinary: anSMessage ])
+	anSMessage isOptimized
 		ifTrue: [ ^ self visitOptimizedMessage: anSMessage ].
 	receiver := anSMessage receiver.
 	(receiver isIdentifier and: [ receiver isSelfOrSuper ])
@@ -964,11 +987,10 @@ TemplateJIT >> visitPushedMessage: anSMessage [
 	| arguments |
 	anSMessage receiver acceptVisitor: self.
 	arguments := anSMessage arguments.
-	arguments isEmpty ifTrue: [ ^self emitSend: anSMessage selector super: false ].
+	arguments isEmpty ifTrue: [ ^self emitSendOf: anSMessage super: false ].
 	self pushR; pushArguments: arguments.
 	assembler loadRwithSPindex: arguments size + 1.
-	self emitSend: anSMessage selector super: false.
-	stackCount := stackCount - arguments size.
+	self emitSendOf: anSMessage super: false.
 	self dropTos
 ]
 
@@ -978,8 +1000,7 @@ TemplateJIT >> visitSelfMessage: anSMessage [
 	arguments := anSMessage arguments.
 	self pushArguments: arguments.
 	assembler loadRwithS.
-	self emitSend: anSMessage selector super: anSMessage receiver isSuper.
-	stackCount := stackCount - arguments size
+	self emitSendOf: anSMessage super: anSMessage receiver isSuper
 ]
 
 { #category : #services }
@@ -993,6 +1014,7 @@ TemplateJIT >> pushArguments: aCollection [
 TemplateJIT >> visitMethod: anSMethod [
 	| statements returned |
 	activeScript := anSMethod.
+	sendIds := anSMethod sendIds.
 	self emitMethodPrologue.
 	method isCalloutMethod ifTrue: [
 		self emitCallout; emitEpilogue; emitFallbacks; saveMethodCode.
@@ -1016,7 +1038,8 @@ TemplateJIT >> visitOptimizedMessage: anSMessage [
 		message: anSMessage;
 		assembler: assembler;
 		nativizer: self.
-	nativizer inlineMessage
+	nativizer inlineMessage.
+	self noteResumePointOf: anSMessage
 ]
 
 { #category : #services }

@@ -6,11 +6,9 @@
 
 Class {
 	#name : #CompiledMethod,
-	#superclass : #Array,
+	#superclass : #CompiledCode,
 	#type : #variable,
 	#instVars : [
-		'format',
-		'optimizedCode',
 		'treecodes',
 		'class',
 		'selector',
@@ -69,11 +67,6 @@ CompiledMethod class >> new: anInteger [
 CompiledMethod >> ~ aCompiledMethod [
 	self literals = aCompiledMethod literals ifFalse: [^false].
 	^treecodes = aCompiledMethod treecodes
-]
-
-{ #category : #comparing }
-CompiledMethod >> = anObject [
-	^self == anObject
 ]
 
 { #category : #queries }
@@ -241,16 +234,6 @@ CompiledMethod >> flushFromCaches [
 	self errorVMSpecific
 ]
 
-{ #category : #accessing }
-CompiledMethod >> format [
-	^format
-]
-
-{ #category : #accessing }
-CompiledMethod >> format: anInteger [
-	format := anInteger
-]
-
 { #category : #testing }
 CompiledMethod >> hasBeenFlushed [
 	^format isOnBit: HasBeenFlushed
@@ -300,12 +283,6 @@ CompiledMethod >> hasSpecialABI [
 	"Methods like SendSite>>_dispatchOn: take their arguments in registers, not
 	from the caller's stack. Their frames show up in doesNotUnderstand: backtraces"
 	^self literals includes: #specialABIBegin
-]
-
-{ #category : #initialization }
-CompiledMethod >> initialize [
-	super initialize.
-	format := 0
 ]
 
 { #category : #actions }
@@ -409,11 +386,6 @@ CompiledMethod >> module [
 	(association isAssociation and: [association key == #module])
 		ifFalse: [self error: 'extension method ', self signature , ' without module'].
 	^association value
-]
-
-{ #category : #accessing }
-CompiledMethod >> optimizedCode [
-	^optimizedCode
 ]
 
 { #category : #accessing }

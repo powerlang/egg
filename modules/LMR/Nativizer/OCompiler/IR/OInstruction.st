@@ -121,6 +121,11 @@ OInstruction >> beforeInsertAll: anInstruction [
 ]
 
 { #category : #testing }
+OInstruction >> canHaveSideEffects [
+	^true
+]
+
+{ #category : #testing }
 OInstruction >> checksOverflow [
 	^false
 ]
@@ -340,6 +345,11 @@ OInstruction >> livesOutOfBlock: aBasicBlock [
 	^false
 ]
 
+{ #category : #testing }
+OInstruction >> needsRegister [
+	^true
+]
+
 { #category : #unclassified }
 OInstruction >> newCopy [
 	| copy |
@@ -437,6 +447,11 @@ OInstruction >> printOn: aStream [
 { #category : #unclassified }
 OInstruction >> producesSmallInteger [
 	^type isSmallInteger
+]
+
+{ #category : #testing }
+OInstruction >> readsMemory [
+	^false
 ]
 
 { #category : #unclassified }

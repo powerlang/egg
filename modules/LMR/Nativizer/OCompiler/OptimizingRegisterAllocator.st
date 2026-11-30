@@ -17,7 +17,8 @@ Class {
 		'usedOut',
 		'locals',
 		'currentBlock',
-		'firstBlock'
+		'firstBlock',
+		'frameMapper'
 	],
 	#category : #OCompiler
 }
@@ -240,6 +241,11 @@ OptimizingRegisterAllocator >> firstBlock: aBasicBlock [
 	firstBlock := aBasicBlock
 ]
 
+{ #category : #accessing }
+OptimizingRegisterAllocator >> frameMapper [
+	^frameMapper
+]
+
 { #category : #unclassified }
 OptimizingRegisterAllocator >> free: range [
 	| register |
@@ -259,7 +265,8 @@ OptimizingRegisterAllocator >> initialize [
 	unifiedLiveRanges := IdentityDictionary new.
 	expirations := IdentityDictionary new.
 	used := Dictionary new.
-	usedOut := Dictionary new
+	usedOut := Dictionary new.
+	frameMapper := OFrameMapper new
 ]
 
 { #category : #unclassified }
@@ -309,6 +316,7 @@ OptimizingRegisterAllocator >> insertLoadBefore: use at: block changing: operand
 		right: 1 - locals
 		name: #_basicAt:.
 	use beforeInsert: load.
+	frameMapper load: load from: locals.
 	definition := operand definition.
 	operand transferUseTo: load.
 	range := self assureLiveRangeStartingAt: load.
@@ -320,12 +328,11 @@ OptimizingRegisterAllocator >> insertLoadBefore: use at: block changing: operand
 ]
 
 { #category : #unclassified }
-OptimizingRegisterAllocator >> insertPop: anInstruction to: register after: messageSend [
-	| pop range |
+OptimizingRegisterAllocator >> insertPop: aLiveRange to: register after: messageSend [
+	| pop |
 	pop := OUnaryOperation receiver: nil name: #pop.
 	messageSend afterInsert: pop.
-	range := self unifiedLiveRangeOf: anInstruction.
-	liveRanges at: pop put: range.
+	liveRanges at: pop put: aLiveRange.
 	allocation at: pop put: register
 ]
 
@@ -348,6 +355,7 @@ OptimizingRegisterAllocator >> insertStoreAfter: definition at: block [
 		right: definition
 		name: #_basicAt:put:.
 	definition afterInsert: store.
+	frameMapper store: store into: locals.
 	range := self assureLiveRangeStartingAt: definition.
 	range addUseFrom: store at: block.
 	stack addUseFrom: store at: block.
@@ -418,8 +426,15 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 ]
 
 { #category : #unclassified }
+OptimizingRegisterAllocator >> reload: anOperand [
+	| user |
+	user := anOperand instruction.
+	user needsRegister ifTrue: [self insertLoadBefore: user at: nil changing: anOperand]
+]
+
+{ #category : #unclassified }
 OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
-	| result clobbered receiver spillPoint |
+	| result clobbered saved receiver spillPoint |
 	result := allocation at: messageSend ifAbsent: nil.
 	clobbered := (used copy
 		removeKey: abi regFP ifAbsent: [];
@@ -428,10 +443,12 @@ OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
 	spillPoint := messageSend arguments size > 0
 		ifTrue: [messageSend arguments first]
 		ifFalse: [messageSend].
+	saved := clobbered collect: [:assoc | assoc value anyDefinition].
+	frameMapper save: saved around: messageSend.
 	clobbered do: [:assoc | 
 		self
 			insertPush: assoc value anyDefinition before: spillPoint;
-			insertPop: assoc value anyDefinition to: assoc key after: messageSend].
+			insertPop: assoc value to: assoc key after: messageSend].
 	receiver := allocation at: messageSend receiver.
 	receiver == abi regR
 		ifFalse: [self insertCopyToR: messageSend receiver before: messageSend].
@@ -441,7 +458,9 @@ OptimizingRegisterAllocator >> repairToRespectABI: messageSend with: range [
 
 { #category : #unclassified }
 OptimizingRegisterAllocator >> reserveSpaceForLocals [
-	self activationRecord temporaries: locals - 2
+	| record |
+	record := self activationRecord.
+	record spills: locals - record fixedSlots
 ]
 
 { #category : #unclassified }
@@ -464,10 +483,7 @@ OptimizingRegisterAllocator >> splitRange: aLiveRange [
 	real := self unifiedLiveRangeOfRange: aLiveRange.
 	real definitionsWithBlocksDo: [:definition :block | 
 		definition allUses
-			do: [:operand | self
-				insertLoadBefore: operand instruction
-				at: nil
-				changing: operand].
+			do: [:operand | self reload: operand].
 		self insertStoreAfter: definition at: block]
 ]
 
@@ -573,7 +589,8 @@ OptimizingRegisterAllocator >> visitMessageSend: instruction [
 		use: instruction receiver
 		from: instruction
 	"instruction arguments
-		do: [:operation | self use: operation from: instruction]"
+		do: [:operation | self use: operation from: instruction]".
+	instruction frameState valuesDo: [:value | self use: value from: instruction next]
 ]
 
 { #category : #unclassified }

@@ -169,11 +169,6 @@ AMD64CodeGenerator >> assembleByte: byte [
 ]
 
 { #category : #basic }
-AMD64CodeGenerator >> assembleBytes: aByteArray [
-	memory nextBytesPut: aByteArray
-]
-
-{ #category : #basic }
 AMD64CodeGenerator >> assembleBytes: value count: count [
 	self ASSERT: value isInteger.
 	self ASSERT:(count == 4 or:[ count == 8 ]).
@@ -826,6 +821,11 @@ AMD64CodeGenerator >> renameRegisterPreserving: preserved1 preserving: preserved
 			ifTrue: [^self regT]
 			ifFalse: [^self regA]].
 	^self regR
+]
+
+{ #category : #services }
+AMD64CodeGenerator >> sendSequence [
+	^AMD64SendSequence new
 ]
 
 { #category : #calls }

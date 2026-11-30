@@ -636,6 +636,15 @@ TEST_CASE("values a method keeps across collections survive them", "[run]")
     REQUIRE(launcher.run("keepsSpillsAcrossCollections") == 30);
 }
 
+TEST_CASE("a native a method keeps across a collection stays as it was", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsNativesAcrossCollections") == 42);
+}
+
 TEST_CASE("values a method with blocks keeps across collections survive them", "[run]")
 {
     lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
@@ -672,6 +681,14 @@ TEST_CASE("a reified block context answers its arguments", "[run]")
     launcher.bind("LMR.LauncherTests");
     launcher.relocate();
     REQUIRE(launcher.run("reifiesBlockArguments") == 42);
+}
+
+TEST_CASE("a backtrace shows dead and native slots as nil", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("hidesSlotsInBacktraces") == 42);
 }
 
 TEST_CASE("native code reifies its own stack into contexts", "[run]")
@@ -751,10 +768,54 @@ TEST_CASE("a method reads the frame of its caller", "[run]")
     REQUIRE(launcher.run("readsFrames") == 42);
 }
 
+TEST_CASE("a method finds the send site that called it", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("findsSendSites") == 42);
+}
+
 TEST_CASE("a method runs its code when its primitive fails", "[run]")
 {
     lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
     launcher.bind("LMR.LauncherTests");
     launcher.relocate();
     REQUIRE(launcher.run("runsPrimitiveFailureCode") == 42);
+}
+
+TEST_CASE("send sites that cached invalidated code bail out to the method's new code", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("bailsOutOfInvalidatedCode") == 78);
+}
+
+TEST_CASE("rebinding a global sends the sites that cached assuming code to the fallback", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("breaksAssumptions") == 78);
+}
+
+TEST_CASE("reimporting a global sends the sites that cached assuming code to the fallback", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("breaksImportedAssumptions") == 910);
+}
+
+TEST_CASE("a method sets, clears and reads the marks of objects", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("setsMarks") == 42);
 }

@@ -21,9 +21,9 @@ NativizerModule >> environment [
 { #category : #spec }
 NativizerModule >> imports [
 	^{
-		#Kernel -> #(Array Behavior CallbackBehavior CallbackMethod CharacterArray Closure CompiledBlock CompiledMethod Error Float Object OrderedCollection Process ProcessLMRStack ProtoObject Species String).
+		#Kernel -> #(Array Behavior CallbackBehavior CallbackMethod CharacterArray Closure CompiledBlock CompiledCode CompiledMethod Error Float Object OrderedCollection Process ProcessLMRStack ProtoObject Species String).
 		#'Kernel.LMR' -> #(LMRCompiledMethod LMRProtoObject LMRFloat LMRSpecies).
-		#LMR -> #(CriticalArray GCSpace GlobalDispatchCache BindSite LMRModule Memory NativeCode SendSite Thread).
+		#LMR -> #(CriticalArray GCSpace GlobalDispatchCache BindSite LMRModule Memory NativeCode ResumePoint SendSite Thread).
 		#'LMR.SExpressions' -> #(SExpression SMethod SBlock SBinding SInstVarBinding SLocalBinding SArgumentBinding STemporaryBinding SDynamicBinding SAssociationBinding SLiteral SIdentifier SReturn SAssignment SCascade SMessage SPragma TreecodeDecoder).
 		#'LMR.Nativizer.Assembly.Intel' -> #(AMD64CodeGenerator AMD64TemplateAssembler SysVX64ABI WinX64ABI Register).
 		#'LMR.Nativizer.Assembly.Aarch64' -> #(ARM64CodeGenerator ARM64Register ARM64MemoryOperand ARM64BranchFixup AAPCS64ABI).
@@ -40,7 +40,8 @@ NativizerModule >> inlinedMethods [
 		(Object -> #(#byteAtValid: #byteAtValid:put: #at:put:)).
 		(Species -> #(#instSize #_instancesAreArrayed #_instancesHavePointers #instanceBehavior)).
 		(LMRSpecies -> #(#memory #primitiveNew #primitiveNew:)).
-		(CompiledMethod -> #(#isNativized #optimizedCode #blockCount #literalIndexFrom:)).
+		(CompiledCode -> #(#optimizedCode)).
+		(CompiledMethod -> #(#isNativized #blockCount #literalIndexFrom:)).
 		(LMRCompiledMethod -> #(#prepareForExecution)).
 		(CompiledBlock -> #(#argumentCount #blockNumber #blockCode #method)).
 		(NativeCode -> #(#code)).

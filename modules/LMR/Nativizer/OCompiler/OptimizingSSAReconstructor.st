@@ -34,11 +34,18 @@ OptimizingSSAReconstructor >> firstBlock: block [
 
 { #category : #initialization }
 OptimizingSSAReconstructor >> insertParameterAt: block [
-	^insertedParameters at: block ifAbsentPut: [| arguments |
-		arguments := block predecessors collect: [:pred | | search |
-			search := pred lastInstruction.
-			self reachingDefinitionFrom: search at: pred].
-		block newParameterWith: arguments]
+	^insertedParameters at: block ifAbsentPut: [self newParameterAt: block]
+]
+
+{ #category : #private }
+OptimizingSSAReconstructor >> newParameterAt: block [
+	| arguments parameter |
+	arguments := block predecessors collect: [:pred | | search |
+		search := pred lastInstruction.
+		self reachingDefinitionFrom: search at: pred].
+	parameter := block newParameterWith: arguments.
+	parameter type: variable type.
+	^parameter
 ]
 
 { #category : #initialization }

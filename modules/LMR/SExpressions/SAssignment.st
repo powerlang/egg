@@ -58,6 +58,12 @@ SAssignment >> isAssignment [
 	^true
 ]
 
+{ #category : #enumerating }
+SAssignment >> nodesDo: aBlock [
+	aBlock value: self.
+	expression nodesDo: aBlock
+]
+
 { #category : #testing }
 SAssignment >> printOn: aStream indent: anInteger [
 	aStream tab: anInteger; nextPutAll: '{AssignmentId.'.
@@ -69,4 +75,10 @@ SAssignment >> printOn: aStream indent: anInteger [
 	aStream nextPutAll: '.'; cr.
 	expression printOn: aStream indent: anInteger + 1.
 	aStream nextPutAll: '}'
+]
+
+{ #category : #testing }
+SAssignment >> storesInto: anAssociation [
+	^(assignees anySatisfy: [:identifier | identifier binding isBindingOf: anAssociation])
+		or: [expression storesInto: anAssociation]
 ]
