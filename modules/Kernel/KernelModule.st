@@ -277,6 +277,7 @@ KernelModule >> terminateOnUnhandledExceptions [
 { #category : #services }
 KernelModule >> terminateSessionFor: anException [
 	| top descriptions |
+	self freezeOnUnhandledExceptions.
 	top := Processor activeProcess reifiedCopy topContext below: anException.
 	descriptions := top frameDescriptions: 64.
 	descriptions reverseDo: [:description | host logError: description].

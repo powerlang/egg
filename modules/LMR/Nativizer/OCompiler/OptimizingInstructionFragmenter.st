@@ -10,7 +10,9 @@ Class {
 		'method',
 		'messages',
 		'firstBlock',
-		'abi'
+		'abi',
+		'checkedSelectors',
+		'checks'
 	],
 	#category : #OCompiler
 }
@@ -28,6 +30,11 @@ OptimizingInstructionFragmenter >> abi: anAbi [
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> activationRecord [
 	^firstBlock firstInstruction
+]
+
+{ #category : #accessing }
+OptimizingInstructionFragmenter >> checkedSelectors: aCollection [
+	checkedSelectors := aCollection
 ]
 
 { #category : #unclassified }
@@ -104,8 +111,30 @@ OptimizingInstructionFragmenter >> fragmentCallSite: instruction [
 		left: self activationRecord
 		right: 2
 		name: #_basicAt:.
-	self activationRecord addUse: callsite at: #left.
 	instruction dissolveReplacingWith: callsite
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> fragmentChecked: instruction [
+	| test |
+	(self hasFastPath: instruction)
+		ifFalse: [^self fragmentGenericMessage: instruction].
+	test := self tagTestOf: instruction.
+	(test isNil and: [(self overflows: instruction selector) not])
+		ifTrue: [^self fragmentOperation: instruction].
+	self fragmentChecked: instruction testing: test
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> fragmentChecked: aMessageSend testing: anInstruction [
+	| block operation join slow |
+	block := aMessageSend basicBlock.
+	operation := self insertOperation: aMessageSend.
+	join := block splitAfter: aMessageSend.
+	slow := block splitAfter: operation.
+	anInstruction ifNotNil: [self split: anInstruction to: slow].
+	self join: join with: operation and: aMessageSend.
+	self fragmentGenericMessage: aMessageSend
 ]
 
 { #category : #unclassified }
@@ -134,7 +163,8 @@ OptimizingInstructionFragmenter >> fragmentGenericMessage: instruction [
 OptimizingInstructionFragmenter >> fragmentInstructionsFrom: aBasicBlock [
 	self firstBlock: aBasicBlock.
 	aBasicBlock
-		reversePostOrderDo: [:block | self fragmentInstructionsOf: block]
+		reversePostOrderDo: [:block | self fragmentInstructionsOf: block].
+	checks do: [:send | self fragmentChecked: send]
 ]
 
 { #category : #unclassified }
@@ -160,7 +190,6 @@ OptimizingInstructionFragmenter >> fragmentNormalArgumentsIn: aBasicBlock [
 					left: context
 					right: position + 3
 					name: #_basicAt:.
-				context addUse: new at: #left.
 				argument dissolveReplacingWith: new.
 				argument := new prev]
 			ifFalse: [
@@ -168,6 +197,13 @@ OptimizingInstructionFragmenter >> fragmentNormalArgumentsIn: aBasicBlock [
 				argument dissolve.
 				argument := next].
 		position := position + 1]
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> fragmentOperation: instruction [
+	| selector |
+	selector := self selectorFor: instruction selector.
+	self perform: selector with: instruction
 ]
 
 { #category : #unclassified }
@@ -183,9 +219,6 @@ OptimizingInstructionFragmenter >> fragmentPatchIndirectCallSiteTo: instruction 
 		left: 0
 		right: nativeCode
 		name: #_basicAt:put:.
-	self activationRecord addUse: callsite at: #left.
-	callsite addUse: patch at: #receiver.
-	nativeCode addUse: patch at: #right.
 	instruction dissolveReplacingWith: patch.
 	patch beforeInsert: callsite
 ]
@@ -255,9 +288,6 @@ OptimizingInstructionFragmenter >> fragmentTernary: instruction [
 		left: left
 		right: right
 		name: instruction selector.
-	receiver addUse: new at: #receiver.
-	left addUse: new at: #left.
-	right addUse: new at: #right.
 	self
 		ASSERT: (#(_basicAt:put: _basicULongAt:put:	_byteAt:put: _objectAtOffset:put:)
 			includes: new name).
@@ -277,8 +307,7 @@ OptimizingInstructionFragmenter >> fragmentUnary: instruction [
 	| receiver new |
 	receiver := instruction receiver.
 	"	receiver isConstant ifTrue: [self halt]."
-	new := OUnaryOperation new receiver: receiver; name: instruction selector.
-	receiver addUse: new at: #receiver.
+	new := OUnaryOperation receiver: receiver name: instruction selector.
 	instruction dissolveReplacingWith: new
 ]
 
@@ -288,8 +317,18 @@ OptimizingInstructionFragmenter >> hasBoxedNumber: instruction [
 		operand isConstant and: [operand value isNumber and: [operand value isSmallInteger not]]]
 ]
 
+{ #category : #private }
+OptimizingInstructionFragmenter >> hasFastPath: aMessageSend [
+	(aMessageSend operands anySatisfy: [:operand | operand isConstant and: [operand producesSmallInteger not]])
+		ifTrue: [^false].
+	(#(< <= = != >= > bitAnd: bitOr:) includes: aMessageSend selector) ifTrue: [^true].
+	^(self overflows: aMessageSend selector)
+		and: [aMessageSend operands anySatisfy: [:operand | operand isConstant not]]
+]
+
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> initialize [
+	checks := OrderedCollection new.
 	self initializeMessages
 ]
 
@@ -337,21 +376,45 @@ OptimizingInstructionFragmenter >> initializeMessages [
 		yourself
 ]
 
+{ #category : #private }
+OptimizingInstructionFragmenter >> insertAnd: aCollection before: anInstruction [
+	| and |
+	and := self send: #bitAnd: to: aCollection first with: {aCollection second}.
+	^self insertOperation: and before: anInstruction
+]
+
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> insertCopyResultAfter: anInstruction [
+	"replacing all uses also redirects the copy's own receiver"
 	| copy |
 	copy := OUnaryOperation receiver: anInstruction name: #copyResult.
 	anInstruction
 		afterInsert: copy;
-		replaceAllUsesWith: copy;
-		addUse: copy at: #receiver
+		replaceAllUsesWith: copy.
+	copy replaceOperand: #receiver with: anInstruction
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> insertOperation: instruction [
+	| arguments send |
+	arguments := instruction arguments copy.
+	send := self send: instruction selector to: instruction receiver with: arguments.
+	^self insertOperation: send before: instruction
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> insertOperation: aMessageSend before: anInstruction [
+	| fragment |
+	anInstruction beforeInsert: aMessageSend.
+	fragment := self selectorFor: aMessageSend selector.
+	self perform: fragment with: aMessageSend.
+	^anInstruction prev
 ]
 
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> insertPush: anInstruction before: instruction [
 	| push |
 	push := OUnaryOperation receiver: anInstruction name: #push.
-	anInstruction addUse: push at: #receiver.
 	instruction beforeInsert: push.
 	^push
 ]
@@ -359,6 +422,25 @@ OptimizingInstructionFragmenter >> insertPush: anInstruction before: instruction
 { #category : #private }
 OptimizingInstructionFragmenter >> isPowerOfTwo: anObject [
 	^anObject isSmallInteger and: [anObject > 0 and: [(anObject bitAnd: anObject - 1) = 0]]
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> join: aBasicBlock with: anInstruction and: aMessageSend [
+	| fast slow parameter |
+	fast := anInstruction basicBlock.
+	slow := aMessageSend basicBlock.
+	(self overflows: anInstruction name)
+		ifTrue: [fast endWithJumpTrueTo: slow skipping: aBasicBlock if: anInstruction]
+		ifFalse: [fast endWithJumpTo: aBasicBlock].
+	slow endWithJumpTo: aBasicBlock.
+	parameter := aBasicBlock newParameter.
+	aMessageSend replaceAllUsesWith: parameter.
+	parameter addVariable: anInstruction from: fast; addVariable: aMessageSend from: slow
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> overflows: aSymbol [
+	^#(+ - *) includes: aSymbol
 ]
 
 { #category : #private }
@@ -374,7 +456,6 @@ OptimizingInstructionFragmenter >> replace: instruction withBinary: left withCon
 		left: left
 		right: constant
 		name: instruction selector.
-	left addUse: new at: #left.
 	instruction dissolveReplacingWith: new.
 	right dissolveIfUnused.
 	^new
@@ -387,8 +468,6 @@ OptimizingInstructionFragmenter >> replace: instruction withVariable: left with:
 		left: left
 		right: right
 		name: instruction selector.
-	left addUse: new at: #left.
-	right addUse: new at: #right.
 	instruction dissolveReplacingWith: new.
 	^new
 ]
@@ -396,6 +475,31 @@ OptimizingInstructionFragmenter >> replace: instruction withVariable: left with:
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> selectorFor: name [
 	^(#fragment , (messages at: name ifAbsent: [#GenericMessage:])) asSymbol
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> send: selector to: anInstruction with: aCollection [
+	^OMessageSend receiver: anInstruction selector: selector arguments: aCollection
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> split: anInstruction to: aBasicBlock [
+	| block fast |
+	block := anInstruction basicBlock.
+	fast := block splitAfter: anInstruction.
+	block endWithJumpFalseTo: aBasicBlock skipping: fast if: anInstruction
+]
+
+{ #category : #private }
+OptimizingInstructionFragmenter >> tagTestOf: instruction [
+	| unknown tagged test |
+	unknown := instruction operands reject: [:operand | operand producesSmallInteger].
+	unknown isEmpty ifTrue: [^nil].
+	tagged := unknown size = 1
+		ifTrue: [unknown first]
+		ifFalse: [self insertAnd: unknown before: instruction].
+	test := self send: #_isSmallInteger to: tagged with: #().
+	^self insertOperation: test before: instruction
 ]
 
 { #category : #unclassified }
@@ -440,11 +544,11 @@ OptimizingInstructionFragmenter >> visitLoadImplicit: instruction [
 
 { #category : #unclassified }
 OptimizingInstructionFragmenter >> visitMessageSend: instruction [
-	| selector |
 	(instruction isSuper or: [self hasBoxedNumber: instruction])
 		ifTrue: [^self fragmentGenericMessage: instruction].
-	selector := self selectorFor: instruction selector.
-	self perform: selector with: instruction
+	(checkedSelectors includes: instruction selector)
+		ifTrue: [^checks add: instruction].
+	self fragmentOperation: instruction
 ]
 
 { #category : #unclassified }

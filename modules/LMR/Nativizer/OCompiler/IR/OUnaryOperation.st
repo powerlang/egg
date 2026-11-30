@@ -14,7 +14,16 @@ Class {
 
 { #category : #unclassified }
 OUnaryOperation class >> receiver: receiver name: aString [
-	^self new name: aString; receiver: receiver
+	^self new
+		name: aString;
+		receiver: receiver;
+		addUses;
+		yourself
+]
+
+{ #category : #private }
+OUnaryOperation >> addUses [
+	receiver isInstruction ifTrue: [receiver addUse: self at: #receiver]
 ]
 
 { #category : #unclassified }

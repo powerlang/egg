@@ -648,7 +648,7 @@ Object* Bootstrapper::transferLiteral_(const LiteralValue& lit, HeapObject* meth
         case LiteralValue::Integer:
             return (Object*)newSmallInteger_((intptr_t)lit.asInteger());
         case LiteralValue::LargeInteger:
-            return (Object*)newLargeInteger_(lit.asLargeIntegerBytes(), lit.isLargeIntegerNegative());
+            return (Object*)newLargeInteger_(lit.largeIntegerObjectBytes(), lit.isLargeIntegerNegative());
         case LiteralValue::Float: {
             double value = lit.asFloat();
             return (Object*)newBytes_("Float", &value, sizeof(double));

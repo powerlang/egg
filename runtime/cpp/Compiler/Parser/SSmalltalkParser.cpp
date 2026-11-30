@@ -416,8 +416,7 @@ LiteralValue SSmalltalkParser::negativeNumberOrBinary() {
             if (val.tag == LiteralValue::Integer)
                 return LiteralValue::fromInteger(-val.intVal);
             if (val.tag == LiteralValue::LargeInteger)
-                return LiteralValue::fromLargeInteger(
-                    std::vector<uint8_t>(val.asLargeIntegerBytes()), true);
+                return LiteralValue::fromMagnitude(val.asLargeIntegerBytes(), true);
             if (val.tag == LiteralValue::Float)
                 return LiteralValue::fromFloat(-val.floatVal);
         }

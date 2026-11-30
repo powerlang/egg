@@ -401,6 +401,11 @@ CodeGenerator >> memRef: baseReg stackIndexImm: indexImm [
 		yourself
 ]
 
+{ #category : #basic }
+CodeGenerator >> multiplyWithOverflow: src1AndDst by: src2 [
+	self subclassResponsibility
+]
+
 { #category : #accessing }
 CodeGenerator >> stackSlotSize [
 	^self addressSize

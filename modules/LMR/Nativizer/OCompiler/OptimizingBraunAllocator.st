@@ -295,7 +295,6 @@ OptimizingBraunAllocator >> insertReloadOf: value before: user [
 		left: stack
 		right: index
 		name: #_basicAt:.
-	stack addUse: reload at: #left.
 	user beforeInsert: reload.
 	value replaceUsesBy: user with: reload.
 	^reload
@@ -311,8 +310,6 @@ OptimizingBraunAllocator >> insertSpillOf: value [
 		left: index
 		right: value
 		name: #_basicAt:put:.
-	stack addUse: store at: #receiver.
-	value addUse: store at: #right.
 	value lastPhi afterInsert: store.
 	liveness kill: store at: store
 ]

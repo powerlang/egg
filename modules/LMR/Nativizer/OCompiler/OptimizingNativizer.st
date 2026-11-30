@@ -12,7 +12,8 @@ Class {
 		'messageLinker',
 		'inlinedMethods',
 		'abi',
-		'environment'
+		'environment',
+		'checkedSelectors'
 	],
 	#category : #OCompiler
 }
@@ -61,11 +62,17 @@ OptimizingNativizer >> assembleUsing: allocation [
 	^assembler nativeCode
 ]
 
+{ #category : #accessing }
+OptimizingNativizer >> beChecked [
+	checkedSelectors := #(+ - * // \\ < <= = ~= != >= > bitAnd: bitOr: bitShift:)
+]
+
 { #category : #unclassified }
 OptimizingNativizer >> bindVariables [
 	| binder |
 	binder := OptimizingVariableBinder new
 		abi: abi;
+		environment: environment;
 		method: method.
 	binder doBindingFrom: firstBlock
 ]
@@ -139,12 +146,14 @@ OptimizingNativizer >> fragmentInstructions [
 	| binder |
 	binder := OptimizingInstructionFragmenter new abi: abi.
 	binder
+		checkedSelectors: checkedSelectors;
 		fragmentArgumentsIn: firstBlock with: method;
 		fragmentInstructionsFrom: firstBlock
 ]
 
 { #category : #unclassified }
 OptimizingNativizer >> initialize [
+	checkedSelectors := #().
 	inlinedMethods := self defaultInlinedMethods
 ]
 
@@ -167,6 +176,7 @@ OptimizingNativizer >> inlinedMethods: aCollection [
 OptimizingNativizer >> inlineMethods [
 	(OptimizingMethodInliner on: firstBlock)
 		abi: abi;
+		environment: environment;
 		methods: self inlinedMethods;
 		inlineAllMessages
 ]

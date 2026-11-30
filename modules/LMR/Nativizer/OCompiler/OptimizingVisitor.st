@@ -132,12 +132,7 @@ OptimizingVisitor >> insertReturnSelf [
 	| receiver frame instruction |
 	receiver := firstBlock firstInstruction next.
 	frame := firstBlock firstInstruction.
-	instruction := OReturn new
-		source: receiver;
-		frame: frame;
-		argumentsCount: argumentsCount.
-	receiver addUse: instruction at: #source.
-	frame addUse: instruction at: #frame.
+	instruction := OReturn source: receiver frame: frame argumentsCount: argumentsCount.
 	currentBlock add: instruction.
 	^instruction
 ]
@@ -171,10 +166,6 @@ OptimizingVisitor >> send: aMessageNode to: anInstruction [
 		selector: aMessageNode selector value asSymbol
 		arguments: arguments.
 	aMessageNode receiver isSuper ifTrue: [send beSuperFrom: classBinding].
-	anInstruction addUse: send at: #receiver.
-	arguments
-		withIndexDo: [:argument :i | argument isInstruction
-			ifTrue: [argument addUse: send at: i]].
 	block add: send.
 	^send
 ]
@@ -183,8 +174,6 @@ OptimizingVisitor >> send: aMessageNode to: anInstruction [
 OptimizingVisitor >> send: aSymbol to: receiver with: arguments [
 	| send |
 	send := OMessageSend receiver: receiver selector: aSymbol arguments: arguments.
-	receiver addUse: send at: #receiver.
-	arguments withIndexDo: [:argument :i | argument addUse: send at: i].
 	currentBlock add: send.
 	^send
 ]
@@ -197,7 +186,6 @@ OptimizingVisitor >> store: operation into: anIdentifierNode [
 	instruction := OWriteVariable
 		binding: anIdentifierNode binding
 		valued: operation.
-	operation addUse: instruction at: #source.
 	currentBlock add: instruction.
 	^instruction
 ]
@@ -285,12 +273,7 @@ OptimizingVisitor >> visitReturn: aReturnNode [
 	| source frame instruction |
 	source := aReturnNode expression acceptVisitor: self.
 	frame := firstBlock firstInstruction.
-	instruction := OReturn new
-		source: source;
-		frame: frame;
-		argumentsCount: argumentsCount.
-	source addUse: instruction at: #source.
-	frame addUse: instruction at: #frame.
+	instruction := OReturn source: source frame: frame argumentsCount: argumentsCount.
 	currentBlock add: instruction.
 	^instruction
 ]

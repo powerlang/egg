@@ -14,10 +14,17 @@
 #include "FFIGlue.h"
 
 #include <cmath>
+#include <csignal>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <string>
+
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 TEST_CASE("running the nativized __start__ returns 42", "[run]")
 {
@@ -209,6 +216,9 @@ TEST_CASE("helpers with loops, closures and super sends run natively", "[run]")
         {"answersIfNil", 35},
         {"capturesInClosures", 1208},
         {"returnsThroughFrames", 15},
+        {"returnsThroughNestedBlocks", 13},
+        {"ensuresReturns", 11},
+        {"curtailsReturns", 12},
         {"sendsToSuper", 60},
         {"rereadsSlots", 5},
         {"answersFromBranches", 23}};
@@ -219,6 +229,38 @@ TEST_CASE("helpers with loops, closures and super sends run natively", "[run]")
         launcher.relocate();
         REQUIRE(launcher.run(entry) == value);
     }
+}
+
+TEST_CASE("methods of +Module modules send arithmetic that is not on SmallIntegers", "[run]")
+{
+    const std::pair<const char*, int64_t> expected[] = {
+        {"sumOverflows", 1},
+        {"sumOverflowsOnClassSide", 1},
+        {"differenceOverflows", 2},
+        {"productOverflows", 4},
+        {"multipliesFloats", 10},
+        {"comparesFloats", 1},
+        {"equatesStrings", 1},
+        {"readsMinimum", 1},
+        {"shiftsMinimum", -2},
+        {"sumsMixedSigns", -2},
+        {"sumsNegatives", 5},
+        {"subtractsNegatives", 9}};
+    for (auto& [entry, value] : expected) {
+        INFO("entry: " << entry);
+        lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+        launcher.bind("LMR.LauncherTests");
+        launcher.relocate();
+        REQUIRE(launcher.run(entry) == value);
+    }
+}
+
+TEST_CASE("an assignment to an instance variable answers the value assigned", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("answersAssignments") == 9);
 }
 
 TEST_CASE("a block that captures itself prints", "[run]")
@@ -419,6 +461,62 @@ TEST_CASE("native code handles a message not understood", "[run]")
     REQUIRE(launcher.run("handlesDnu") == 4);
 }
 
+static int statusOfRunning(lmr::Launcher& launcher, const char* entry, const char* log)
+{
+    std::fflush(nullptr);
+    auto child = fork();
+    if (child == 0) {
+        dup2(open(log, O_WRONLY | O_CREAT | O_TRUNC, 0644), 2);
+        launcher.run(entry);
+        _exit(0);
+    }
+    int status = 0;
+    waitpid(child, &status, 0);
+    return status;
+}
+
+TEST_CASE("an unhandled error in a callback terminates with a backtrace", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    auto status = statusOfRunning(launcher, "leavesDnuUnhandled", "launcher-tests-error.txt");
+    std::ifstream file("launcher-tests-error.txt");
+    std::string log((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    std::remove("launcher-tests-error.txt");
+    REQUIRE(WIFEXITED(status));
+    REQUIRE(WEXITSTATUS(status) == 255);
+    REQUIRE(log.find("LauncherTestsModule>>leavesDnuUnhandled") != std::string::npos);
+}
+
+TEST_CASE("a backtrace of an unhandled error goes through the helpers it fails in", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    auto status = statusOfRunning(launcher, "leavesDnuUnhandledInHelper", "launcher-tests-error.txt");
+    std::ifstream file("launcher-tests-error.txt");
+    std::string log((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    std::remove("launcher-tests-error.txt");
+    REQUIRE(WIFEXITED(status));
+    REQUIRE(WEXITSTATUS(status) == 255);
+    REQUIRE(log.find("LauncherTestsModule>>failsWith:") != std::string::npos);
+    REQUIRE(log.find("LauncherTestsModule>>leavesDnuUnhandledInHelper") != std::string::npos);
+}
+
+TEST_CASE("an unhandled error in a callback that cannot log it stops at a breakpoint", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    auto status = statusOfRunning(launcher, "leavesDnuUnhandledBeforeStartUp", "launcher-tests-error.txt");
+    std::remove("launcher-tests-error.txt");
+    REQUIRE(WIFSIGNALED(status));
+    REQUIRE(WTERMSIG(status) == SIGTRAP);
+}
+
 extern "C" __attribute__((visibility("default"), used)) int64_t lmrTestStackArguments(
     int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t a6,
     int64_t a7, int64_t a8, int32_t a9, int8_t a10, int16_t a11, int64_t a12)
@@ -520,6 +618,41 @@ TEST_CASE("a loaded segment keeps its references to young imports across collect
     REQUIRE(result == 42);
 }
 
+TEST_CASE("a young object stored into an old one survives young collections", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsYoungStores") == 42);
+}
+
+TEST_CASE("values a method keeps across collections survive them", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsSpillsAcrossCollections") == 30);
+}
+
+TEST_CASE("values a method with blocks keeps across collections survive them", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bindFFI();
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsSpillsBesideEnvironment") == 14);
+}
+
+TEST_CASE("a method keeps more values across a send than registers hold", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("keepsManySpills") == 210);
+}
+
 TEST_CASE("symbols stay identical across bound and loaded segments", "[run]")
 {
     std::filesystem::copy_file(lmr_test::segPath("Examples.HelloWorld.ems"), "launcher-tests-segment.ems",
@@ -608,4 +741,20 @@ TEST_CASE("a nativized callback answers integers beyond SmallInteger", "[run]")
     launcher.bind("LMR.LauncherTests");
     launcher.relocate();
     REQUIRE(launcher.run("large") == 0x4000000000000000);
+}
+
+TEST_CASE("a method reads the frame of its caller", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("readsFrames") == 42);
+}
+
+TEST_CASE("a method runs its code when its primitive fails", "[run]")
+{
+    lmr::Launcher launcher(lmr_test::segPath("LMR.LauncherTests.ems"));
+    launcher.bind("LMR.LauncherTests");
+    launcher.relocate();
+    REQUIRE(launcher.run("runsPrimitiveFailureCode") == 42);
 }

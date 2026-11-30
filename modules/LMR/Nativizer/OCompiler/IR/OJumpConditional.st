@@ -19,7 +19,14 @@ OJumpConditional class >> variable: operation target: explicitTarget implicitTar
 	^self new
 		variable: operation;
 		target: explicitTarget;
-		implicitTarget: implicitTarget
+		implicitTarget: implicitTarget;
+		addUses;
+		yourself
+]
+
+{ #category : #private }
+OJumpConditional >> addUses [
+	variable addUse: self at: #variable
 ]
 
 { #category : #'jump arguments' }

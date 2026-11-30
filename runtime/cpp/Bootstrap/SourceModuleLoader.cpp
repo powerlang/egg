@@ -457,7 +457,7 @@ Object* SourceModuleLoader::transferLiteral_(const LiteralValue& lit, Object* me
         case LiteralValue::Integer:
             return (Object*)_runtime->newInteger_((intptr_t)lit.asInteger());
         case LiteralValue::LargeInteger:
-            return newLargeInteger_(lit.asLargeIntegerBytes(), lit.isLargeIntegerNegative());
+            return newLargeInteger_(lit.largeIntegerObjectBytes(), lit.isLargeIntegerNegative());
         case LiteralValue::Float:
             return (Object*)_runtime->newDouble_(lit.asFloat());
         case LiteralValue::Character:

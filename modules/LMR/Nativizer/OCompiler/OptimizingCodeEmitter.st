@@ -592,12 +592,16 @@ OptimizingCodeEmitter >> assembleLowerEqualConstant: instruction [
 
 { #category : #unclassified }
 OptimizingCodeEmitter >> assembleMinus: instruction [
-	| left right |
+	| left right result subtrahend |
 	left := allocation at: instruction left.
 	right := allocation at: instruction right.
-	assembler
-		add: 1 to: left;
-		subtract: right from: left
+	result := allocation at: instruction.
+	subtrahend := right == result ifTrue: [assembler regV] ifFalse: [right].
+	self
+		assembleCopyIfNeeded: right to: subtrahend;
+		assembleCopyIfNeeded: left to: result.
+	assembler subtract: subtrahend from: result.
+	self assembleOverflowCheckOf: instruction tagging: result
 ]
 
 { #category : #unclassified }
@@ -605,7 +609,17 @@ OptimizingCodeEmitter >> assembleMinusConstant: instruction [
 	| left value |
 	left := allocation at: instruction left.
 	value := instruction right * 2.
-	assembler subtract: value from: left
+	assembler subtract: value from: left.
+	self assembleOverflowCheckOf: instruction tagging: nil
+]
+
+{ #category : #private }
+OptimizingCodeEmitter >> assembleMultiply: aRegister by: anotherRegister of: instruction [
+	assembler clearIntegerBit: aRegister.
+	instruction checksOverflow
+		ifTrue: [assembler multiplyWithOverflow: aRegister by: anotherRegister]
+		ifFalse: [assembler multiply: aRegister by: anotherRegister].
+	self assembleOverflowCheckOf: instruction tagging: aRegister
 ]
 
 { #category : #unclassified }
@@ -648,6 +662,18 @@ OptimizingCodeEmitter >> assembleObjectAtOffsetPut: instruction [
 		convertToSmallInteger: offset
 ]
 
+{ #category : #private }
+OptimizingCodeEmitter >> assembleOverflowCheckOf: instruction tagging: aRegister [
+	| jump label |
+	instruction checksOverflow ifFalse: [^self assembleTag: aRegister].
+	jump := instruction next.
+	label := jumpDestinations at: jump target.
+	assembler jumpIfOverflowTo: label.
+	self assembleTag: aRegister.
+	self nextBlock != jump implicitTarget
+		ifTrue: [self assembleJumpTo: jump implicitTarget]
+]
+
 { #category : #unclassified }
 OptimizingCodeEmitter >> assemblePlus: instruction [
 	| left right |
@@ -655,7 +681,8 @@ OptimizingCodeEmitter >> assemblePlus: instruction [
 	right := allocation at: instruction right.
 	assembler
 		clearIntegerBit: left;
-		add: right to: left
+		add: right to: left.
+	self assembleOverflowCheckOf: instruction tagging: nil
 ]
 
 { #category : #unclassified }
@@ -663,7 +690,8 @@ OptimizingCodeEmitter >> assemblePlusConstant: instruction [
 	| left value |
 	left := allocation at: instruction left.
 	value := instruction right * 2.
-	assembler add: value to: left
+	assembler add: value to: left.
+	self assembleOverflowCheckOf: instruction tagging: nil
 ]
 
 { #category : #unclassified }
@@ -702,29 +730,30 @@ OptimizingCodeEmitter >> assembleRestorePreviousContext: instruction [
 	assembler restoreCallerFrame
 ]
 
-{ #category : #unclassified }
-OptimizingCodeEmitter >> assembleTimes: instruction [
-	| left right |
-	left := allocation at: instruction left.
-	right := allocation at: instruction right.
-	assembler
-		clearIntegerBit: left;
-		clearIntegerBit: right;
-		multiply: left by: right;
-		shiftRightArithmetic: left byImm: 1;
-		setIntegerBit: right;
-		setIntegerBit: left
+{ #category : #private }
+OptimizingCodeEmitter >> assembleTag: aRegister [
+	aRegister ifNotNil: [assembler setIntegerBit: aRegister]
 ]
 
 { #category : #unclassified }
-OptimizingCodeEmitter >> assembleTimes: register constant: anInteger [
-	| scratch |
+OptimizingCodeEmitter >> assembleTimes: instruction [
+	| left right scratch |
+	left := allocation at: instruction left.
+	right := allocation at: instruction right.
 	scratch := assembler regV.
 	assembler
-		clearIntegerBit: register;
-		moveImm: anInteger to: scratch;
-		multiply: register by: scratch;
-		setIntegerBit: register
+		move: right to: scratch;
+		shiftRightArithmetic: scratch byImm: 1.
+	self assembleMultiply: left by: scratch of: instruction
+]
+
+{ #category : #unclassified }
+OptimizingCodeEmitter >> assembleTimes: instruction constant: anInteger [
+	| left scratch |
+	left := allocation at: instruction left.
+	scratch := assembler regV.
+	assembler moveImm: anInteger to: scratch.
+	self assembleMultiply: left by: scratch of: instruction
 ]
 
 { #category : #unclassified }
@@ -733,7 +762,8 @@ OptimizingCodeEmitter >> assembleTimesConstant: instruction [
 	left := allocation at: instruction left.
 	value := instruction right.
 	shift := self equivalentShiftsToLowerMultiplyBy: value.
-	shift ifNil: [^self assembleTimes: left constant: value].
+	(shift isNil or: [instruction checksOverflow])
+		ifTrue: [^self assembleTimes: instruction constant: value].
 	assembler
 		clearIntegerBit: left;
 		shiftLeft: left by: shift;
@@ -839,11 +869,18 @@ OptimizingCodeEmitter >> initializeAssemblers [
 		yourself
 ]
 
+{ #category : #private }
+OptimizingCodeEmitter >> initializeSlotsOf: anActivationContext [
+	"we use max because backtraces read as many slots as the method has temporaries, even if it spills fewer"
+	(anActivationContext spills max: method tempCount) timesRepeat: [assembler pushNil]
+]
+
 { #category : #unclassified }
 OptimizingCodeEmitter >> jumpWasAssembledInComparison: aConditionalJump [
 	| prev |
 	prev := aConditionalJump prev.
 	prev == aConditionalJump variable ifFalse: [^false].
+	prev checksOverflow ifTrue: [^true].
 	prev allUses size != 1 ifTrue: [^false].
 	prev class == OMessageSend ifTrue: [^false].
 	(prev isKindOf: OBinaryOperation) ifTrue: [
@@ -952,10 +989,11 @@ OptimizingCodeEmitter >> visitLoadImplicit: instruction [
 		frame := instruction prev.
 		^frame hasFrame ifTrue: [
 			assembler
-				reserveStackSlots: frame temporaries + 2;
+				reserveStackSlots: 2;
 				storeRinFPindex: 0;
 				storeMinFPindex: -1.
-			frame keepsEnvironment ifTrue: [assembler storeEinFPindex: -2].
+			frame keepsEnvironment ifTrue: [assembler pushE].
+			self initializeSlotsOf: frame.
 			self savesPreviousSelf ifTrue: [assembler push: assembler regS]]]
 ]
 

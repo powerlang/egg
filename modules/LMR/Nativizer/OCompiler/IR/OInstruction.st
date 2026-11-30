@@ -119,6 +119,11 @@ OInstruction >> beforeInsertAll: anInstruction [
 	self shouldBeImplemented
 ]
 
+{ #category : #testing }
+OInstruction >> checksOverflow [
+	^false
+]
+
 { #category : #unclassified }
 OInstruction >> detect: aBlock [
 	^self detect: aBlock ifNone: [self errorAbsentObject]
@@ -185,7 +190,6 @@ OInstruction >> insertCopyBefore: anInstruction [
 OInstruction >> insertPushBefore: anInstruction [
 	| push |
 	push := OUnaryOperation receiver: self name: #push.
-	self addUse: push at: #receiver.
 	anInstruction beforeInsert: push.
 	^push
 ]
@@ -334,7 +338,6 @@ OInstruction >> livesOutOfBlock: aBasicBlock [
 OInstruction >> newCopy [
 	| copy |
 	copy := OUnaryOperation receiver: self name: #copy.
-	self addUse: copy at: #receiver.
 	^copy
 ]
 

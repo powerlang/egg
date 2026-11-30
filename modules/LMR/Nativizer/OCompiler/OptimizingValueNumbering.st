@@ -299,8 +299,9 @@ OptimizingValueNumbering >> visitTernary: instruction [
 
 { #category : #unclassified }
 OptimizingValueNumbering >> visitUnary: instruction [
+	"a merged _asNative lives longer and may be spilled, and the GC can't tell natives from objects"
 	| hash |
-	(#(push) includes: instruction name) ifTrue: [^self].
+	(#(push _asNative) includes: instruction name) ifTrue: [^self].
 	hash := self hashOfUnary: instruction.
 	self valueOf: hash be: instruction
 ]

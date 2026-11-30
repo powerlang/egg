@@ -14,7 +14,16 @@ Class {
 
 { #category : #unclassified }
 OWriteVariable class >> binding: aBinding valued: operation [
-	^self new binding: aBinding; source: operation
+	^self new
+		binding: aBinding;
+		source: operation;
+		addUses;
+		yourself
+]
+
+{ #category : #private }
+OWriteVariable >> addUses [
+	source addUse: self at: #source
 ]
 
 { #category : #unclassified }

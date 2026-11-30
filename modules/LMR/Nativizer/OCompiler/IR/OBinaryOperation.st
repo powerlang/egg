@@ -18,7 +18,15 @@ OBinaryOperation class >> left: left right: right name: selector [
 	^self new
 		left: left;
 		right: right;
-		name: selector
+		name: selector;
+		addUses;
+		yourself
+]
+
+{ #category : #private }
+OBinaryOperation >> addUses [
+	left addUse: self at: #left.
+	right isInstruction ifTrue: [right addUse: self at: #right]
 ]
 
 { #category : #unclassified }
@@ -31,6 +39,12 @@ OBinaryOperation >> atOperand: operandName put: instruction [
 	operandName = #left
 		ifTrue: [left := instruction]
 		ifFalse: [right := instruction]
+]
+
+{ #category : #testing }
+OBinaryOperation >> checksOverflow [
+	^(#(+ - *) includes: name)
+		and: [next isConditionalJump and: [next variable == self]]
 ]
 
 { #category : #unclassified }

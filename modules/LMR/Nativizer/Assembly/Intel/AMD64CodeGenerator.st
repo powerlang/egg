@@ -643,6 +643,11 @@ AMD64CodeGenerator >> multiply: src1AndDstLoReg by: src2reg wideningTo: dstHiReg
 	self assemble: 'imul' with: src2reg
 ]
 
+{ #category : #basic }
+AMD64CodeGenerator >> multiplyWithOverflow: src1AndDst by: src2 [
+	self multiply: src1AndDst by: src2
+]
+
 { #category : #'private - jumps' }
 AMD64CodeGenerator >> nearJump: mnemonic to: label [
 	self jump: mnemonic to: label size: 4

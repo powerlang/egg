@@ -271,12 +271,13 @@ OptimizingRegisterAllocator >> insertCopyOf: value to: parameter before: aJump f
 
 { #category : #unclassified }
 OptimizingRegisterAllocator >> insertCopyResultAfter: messageSend [
+	"replacing all uses also redirects the copy's own receiver"
 	| copy range |
 	copy := OUnaryOperation receiver: messageSend name: #copyResult.
 	messageSend
 		afterInsert: copy;
-		replaceAllUsesWith: copy;
-		addUse: copy at: #receiver.
+		replaceAllUsesWith: copy.
+	copy replaceOperand: #receiver with: messageSend.
 	range := self liveRangeOf: messageSend.
 	range definition: copy.
 	liveRanges at: copy put: range.
@@ -289,7 +290,6 @@ OptimizingRegisterAllocator >> insertCopyResultAfter: messageSend [
 OptimizingRegisterAllocator >> insertCopyToR: anInstruction before: inst [
 	| copy range |
 	copy := OUnaryOperation receiver: anInstruction name: #copy.
-	anInstruction addUse: copy at: #receiver.
 	inst beforeInsert: copy.
 	range := self unifiedLiveRangeOf: anInstruction.
 	liveRanges at: copy put: range.
@@ -308,7 +308,6 @@ OptimizingRegisterAllocator >> insertLoadBefore: use at: block changing: operand
 		left: stack anyDefinition
 		right: 1 - locals
 		name: #_basicAt:.
-	stack anyDefinition addUse: load at: #left.
 	use beforeInsert: load.
 	definition := operand definition.
 	operand transferUseTo: load.
@@ -334,7 +333,6 @@ OptimizingRegisterAllocator >> insertPop: anInstruction to: register after: mess
 OptimizingRegisterAllocator >> insertPush: anInstruction before: inst [
 	| push |
 	push := OUnaryOperation receiver: anInstruction name: #push.
-	anInstruction addUse: push at: #receiver.
 	inst beforeInsert: push
 ]
 
@@ -349,8 +347,6 @@ OptimizingRegisterAllocator >> insertStoreAfter: definition at: block [
 		left: 1 - locals
 		right: definition
 		name: #_basicAt:put:.
-	stack anyDefinition addUse: store at: #receiver.
-	definition addUse: store at: #right.
 	definition afterInsert: store.
 	range := self assureLiveRangeStartingAt: definition.
 	range addUseFrom: store at: block.

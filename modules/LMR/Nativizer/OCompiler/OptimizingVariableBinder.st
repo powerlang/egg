@@ -14,7 +14,8 @@ Class {
 		'pendingParameters',
 		'parameterNames',
 		'abi',
-		'method'
+		'method',
+		'environment'
 	],
 	#category : #OCompiler
 }
@@ -65,13 +66,11 @@ OptimizingVariableBinder >> resolve: aReadVariable asDynamic: binding [
 	instVarIndex > 0 ifTrue: [
 		receiver := self definitionOf: #self.
 		load := OBinaryConstantOperation left: receiver right: instVarIndex name: #_basicAt:.
-		receiver addUse: load at: #left.
 		^aReadVariable dissolveReplacingWith: load].
 	assoc := self associationFor: name.
 	assoc ifNotNil: [
 		global := OLoadConstant valued: assoc.
 		read := OBinaryConstantOperation left: global right: self associationValueIndex name: #_basicAt:.
-		global addUse: read at: #left.
 		^aReadVariable beforeInsert: global; dissolveReplacingWith: read].
 	^self resolve: aReadVariable asBindSite: name
 ]
@@ -171,6 +170,11 @@ OptimizingVariableBinder >> doBindingFrom: firstBlock [
 	self resolvePendingReads; rewriteParameters
 ]
 
+{ #category : #accessing }
+OptimizingVariableBinder >> environment: aNativizationEnvironment [
+	environment := aNativizationEnvironment
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> initialize [
 	definitions := Dictionary new.
@@ -198,45 +202,26 @@ OptimizingVariableBinder >> instructionsForWriting: aWriteVariable [
 
 { #category : #unclassified }
 OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toDynamic: binding [
-	| name instVarIndex this write assoc global |
+	| name instVarIndex this assoc global |
 	name := binding name.
 	instVarIndex := method classBinding allInstVarNames indexOf: name.
 	instVarIndex > 0 ifTrue: [
 		this := self definitionOf: #self.
-		write := OTernaryOperation
-			receiver: this
-			left: instVarIndex
-			right: aWriteVariable source
-			name: #_basicAt:put:.
-		this addUse: write at: #receiver.
-		aWriteVariable source addUse: write at: #right.
-		^aWriteVariable dissolveReplacingWith: write].
+		^self store: aWriteVariable into: this at: instVarIndex].
 	assoc := self associationFor: name.
 	assoc ifNotNil: [
 		global := OLoadConstant valued: assoc.
-		write := OTernaryOperation
-			receiver: global
-			left: self associationValueIndex
-			right: aWriteVariable source
-			name: #_basicAt:put:.
-		global addUse: write at: #receiver.
-		aWriteVariable source addUse: write at: #right.
-		^aWriteVariable beforeInsert: global; dissolveReplacingWith: write].
+		aWriteVariable beforeInsert: global.
+		^self store: aWriteVariable into: global at: self associationValueIndex].
 	^self instructionsForWriting: aWriteVariable toBindSite: name
 ]
 
 { #category : #unclassified }
 OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toAssociation: binding [
-	| global write |
+	| global |
 	global := OLoadConstant valued: binding association.
-	write := OTernaryOperation
-		receiver: global
-		left: self associationValueIndex
-		right: aWriteVariable source
-		name: #_basicAt:put:.
-	global addUse: write at: #receiver.
-	aWriteVariable source addUse: write at: #right.
-	aWriteVariable beforeInsert: global; dissolveReplacingWith: write
+	aWriteVariable beforeInsert: global.
+	self store: aWriteVariable into: global at: self associationValueIndex
 ]
 
 { #category : #unclassified }
@@ -244,23 +229,14 @@ OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toBindSite: a
 	| site write |
 	site := self bindSiteFor: aString.
 	write := OMessageSend receiver: site selector: #value: arguments: {aWriteVariable source}.
-	site addUse: write at: #receiver.
-	aWriteVariable source addUse: write at: 1.
 	^aWriteVariable beforeInsert: site; dissolveReplacingWith: write
 ]
 
 { #category : #unclassified }
 OptimizingVariableBinder >> instructionsForWriting: aWriteVariable toInstanceVariable: binding [
-	| this write |
+	| this |
 	this := self definitionOf: #self.
-	write := OTernaryOperation
-		receiver: this
-		left: binding index
-		right: aWriteVariable source
-		name: #_basicAt:put:.
-	this addUse: write at: #receiver.
-	aWriteVariable source addUse: write at: #right.
-	aWriteVariable dissolveReplacingWith: write
+	self store: aWriteVariable into: this at: binding index
 ]
 
 { #category : #unclassified }
@@ -296,6 +272,20 @@ OptimizingVariableBinder >> redefine: aReadVariable as: anInstruction in: aDicti
 		value == aReadVariable ifTrue: [aDictionary at: name put: anInstruction]]
 ]
 
+{ #category : #private }
+OptimizingVariableBinder >> rememberAfter: anInstruction [
+	| value holder barrier |
+	(environment isModuleMethod: method) ifFalse: [^self].
+	value := anInstruction right.
+	value producesSmallInteger ifTrue: [^self].
+	holder := anInstruction receiver.
+	barrier := OMessageSend
+		receiver: value
+		selector: #_holdRefererIfNeeded:
+		arguments: {holder}.
+	anInstruction afterInsert: barrier
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> resolve: aReadVariable asArgument: binding [
 	| source |
@@ -325,7 +315,6 @@ OptimizingVariableBinder >> resolve: aReadVariable asAssociationValue: binding [
 		ifFalse: [
 			global := OLoadConstant valued: binding association.
 			read := OBinaryConstantOperation left: global right: self associationValueIndex name: #_basicAt:.
-			global addUse: read at: #left.
 			aReadVariable beforeInsert: global; dissolveReplacingWith: read]
 ]
 
@@ -339,7 +328,6 @@ OptimizingVariableBinder >> resolve: aReadVariable asBindSite: aString [
 	| site read |
 	site := self bindSiteFor: aString.
 	read := OMessageSend receiver: site selector: #value arguments: #().
-	site addUse: read at: #receiver.
 	^aReadVariable beforeInsert: site; dissolveReplacingWith: read
 ]
 
@@ -353,7 +341,6 @@ OptimizingVariableBinder >> resolve: aReadVariable asInstanceVar: binding [
 		left: receiver
 		right: index
 		name: #_basicAt:.
-	receiver addUse: load at: #left.
 	aReadVariable dissolveReplacingWith: load
 ]
 
@@ -404,6 +391,20 @@ OptimizingVariableBinder >> resolveUndefined: aReadVariable [
 OptimizingVariableBinder >> rewriteParameters [
 	[self defineLiveParameters] whileTrue.
 	pendingParameters do: [:association | association key remove]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> store: aWriteVariable into: anInstruction at: anInteger [
+	| write |
+	write := OTernaryOperation
+		receiver: anInstruction
+		left: anInteger
+		right: aWriteVariable source
+		name: #_basicAt:put:.
+	aWriteVariable
+		replaceAllUsesWith: aWriteVariable source;
+		dissolveReplacingWith: write.
+	self rememberAfter: write
 ]
 
 { #category : #unclassified }

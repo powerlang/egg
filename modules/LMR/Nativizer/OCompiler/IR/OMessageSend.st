@@ -21,12 +21,20 @@ OMessageSend class >> receiver: receiver selector: selector arguments: arguments
 		receiver: receiver;
 		selector: selector;
 		arguments: arguments;
+		addUses;
 		yourself
 ]
 
 { #category : #unclassified }
 OMessageSend class >> selector: selector [
 	^self new selector: selector
+]
+
+{ #category : #private }
+OMessageSend >> addUses [
+	receiver addUse: self at: #receiver.
+	arguments withIndexDo: [:argument :index |
+		argument isInstruction ifTrue: [argument addUse: self at: index]]
 ]
 
 { #category : #unclassified }

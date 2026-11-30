@@ -685,6 +685,15 @@ ARM64CodeGenerator >> multiply: src1AndDstLoReg by: src2reg wideningTo: dstHiReg
 ]
 
 { #category : #'operations - arithmetic' }
+ARM64CodeGenerator >> multiplyWithOverflow: src1AndDst by: src2 [
+	self
+		assemble: 'smulh' with: x17 with: src1AndDst with: src2;
+		assemble: 'mul' with: src1AndDst with: src1AndDst with: src2;
+		assemble: 'cmp' with: x17 with: src1AndDst with: 63;
+		assemble: 'ccmp' with: xzr with: xzr with: 2r0001 with: #eq
+]
+
+{ #category : #'operations - arithmetic' }
 ARM64CodeGenerator >> negate: srcAndDst [
 	self assemble: 'sub' with: srcAndDst with: xzr with: srcAndDst
 ]

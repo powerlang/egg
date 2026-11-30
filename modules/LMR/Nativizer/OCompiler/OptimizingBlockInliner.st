@@ -16,7 +16,6 @@ Class {
 OptimizingBlockInliner >> bind: value to: closure [
 	closure arguments do: [:binding | | write |
 		write := OWriteVariable binding: binding valued: value.
-		value addUse: write at: #source.
 		closure firstBlock afterInsert: write]
 ]
 
@@ -61,9 +60,6 @@ OptimizingBlockInliner >> inline: message in: block if: condition then: positive
 	block endWithJumpFalseTo: firstFalse skipping: firstTrue if: condition.
 	lastTrue endWithJumpTo: join.
 	lastFalse endWithJumpTo: join.
-	firstTrue addPredecessor: block.
-	firstFalse addPredecessor: block.
-	join addPredecessor: lastTrue; addPredecessor: lastFalse.
 	join insertParameterOf: lastTrue and: lastFalse replacing: message.
 	^join
 ]
@@ -94,13 +90,10 @@ OptimizingBlockInliner >> inlineChain: message in: block exitingWith: jumpType [
 			to: join
 			skipping: first
 			if: condition.
-		first addPredecessor: current.
-		join addPredecessor: current.
 		values add: condition.
 		current := first lastBlock.
 		condition := current lastValue].
 	current endWithJumpTo: join.
-	join addPredecessor: current.
 	values add: condition.
 	parameter := join newParameterWith: values.
 	message replaceAllUsesWith: parameter; dissolve.
@@ -117,8 +110,6 @@ OptimizingBlockInliner >> inlineIfFalse: message in: block [
 	join := block splitAfter: message.
 	block endWithJumpTrueTo: join skipping: firstSkipped if: message receiver.
 	lastSkipped endWithJumpTo: join.
-	firstSkipped addPredecessor: block.
-	join addPredecessor: lastSkipped; addPredecessor: block.
 	self insertParameterAt: join of: lastSkipped orNilFrom: block replacing: message.
 	^join
 ]
@@ -181,8 +172,6 @@ OptimizingBlockInliner >> inlineIfTrue: message in: block [
 	join := block splitAfter: message.
 	block endWithJumpFalseTo: join skipping: firstSkipped if: message receiver.
 	lastSkipped endWithJumpTo: join.
-	firstSkipped addPredecessor: block.
-	join addPredecessor: lastSkipped; addPredecessor: block.
 	self insertParameterAt: join of: lastSkipped orNilFrom: block replacing: message.
 	^join
 ]
@@ -230,15 +219,12 @@ OptimizingBlockInliner >> inlineLoop: message in: block from: start to: limit by
 	header := OBasicBlock new.
 	block endWithJumpTo: header.
 	last endWithJumpTo: header.
-	header addPredecessor: block; addPredecessor: last.
 	counter := header newParameter.
 	test := step > 0
 		ifTrue: [self send: #<= to: counter with: limit]
 		ifFalse: [self send: #<= to: limit with: counter].
 	header add: test.
 	header endWithJumpFalseTo: exit skipping: body if: test.
-	body addPredecessor: header.
-	exit addPredecessor: header.
 	increment := OLoadConstant valued: step.
 	next := self send: #+ to: counter with: increment.
 	last lastInstruction beforeInsert: increment; beforeInsert: next.
@@ -264,8 +250,6 @@ OptimizingBlockInliner >> inlineNilCheck: message in: block skippingWith: jumpTy
 		skipping: firstSkipped
 		if: compare.
 	lastSkipped endWithJumpTo: join.
-	firstSkipped addPredecessor: block.
-	join addPredecessor: block; addPredecessor: lastSkipped.
 	join
 		insertParameterOf: receiver
 		at: block
@@ -357,9 +341,6 @@ OptimizingBlockInliner >> inlineWhile: message in: block exitingWith: jumpType [
 	message isUsed
 		ifTrue: [message dissolveReplacingWith: constant]
 		ifFalse: [message dissolve].
-	firstAntecedent addPredecessor: block; addPredecessor: lastConsequent.
-	firstConsequent addPredecessor: lastAntecedent.
-	join addPredecessor: lastAntecedent.
 	^join
 ]
 
@@ -386,7 +367,6 @@ OptimizingBlockInliner >> negate: closure [
 	| value not |
 	value := closure lastValue.
 	not := OMessageSend receiver: value selector: #not arguments: #().
-	value addUse: not at: #receiver.
 	closure lastBlock add: not
 ]
 
@@ -415,11 +395,7 @@ OptimizingBlockInliner >> performInlinerFor: messageSend in: block [
 
 { #category : #private }
 OptimizingBlockInliner >> send: selector to: receiver with: argument [
-	| send |
-	send := OMessageSend receiver: receiver selector: selector arguments: {argument}.
-	receiver addUse: send at: #receiver.
-	argument addUse: send at: 1.
-	^send
+	^OMessageSend receiver: receiver selector: selector arguments: {argument}
 ]
 
 { #category : #unclassified }

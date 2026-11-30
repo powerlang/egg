@@ -209,7 +209,7 @@ SmallInteger >> bitShiftLeft: anInteger [
 		result := self _bitShiftLeft: anInteger.
 		result ifNotNil: [^result]].
 	self = 0 ifTrue: [^0].
-	self < 0 ifTrue: [^(self negated bitShiftLeft: anInteger) negated].
+	self < 0 ifTrue: [^(self negated bitShift: anInteger) negated].
 	total := anInteger + self highBit.
 	bytes := total + 7 _bitShiftRight: 3.
 	bits := anInteger bitAnd: 7.

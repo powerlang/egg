@@ -362,6 +362,21 @@ LauncherTestsModule >> handlesDnu [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> leavesDnuUnhandled [
+	<callback: slong ()>
+	Kernel host startUp.
+	self zork.
+	^0
+]
+
+{ #category : #entries }
+LauncherTestsModule >> leavesDnuUnhandledBeforeStartUp [
+	<callback: slong ()>
+	self zork.
+	^0
+]
+
+{ #category : #entries }
 LauncherTestsModule >> toByDo [
 	| up down |
 	<callback: slong ()>
@@ -444,6 +459,53 @@ LauncherTestsModule >> escapeWith: anInteger [
 ]
 
 { #category : #entries }
+LauncherTestsModule >> returnsThroughNestedBlocks [
+	<callback: slong ()>
+	^self sumAfterEscapeWith: 3
+]
+
+{ #category : #testing }
+LauncherTestsModule >> sumAfterEscapeWith: anInteger [
+	| base |
+	base := anInteger + 1.
+	^(self nestedEscapeWith: anInteger) + base + (self valueOf: [anInteger])
+]
+
+{ #category : #testing }
+LauncherTestsModule >> nestedEscapeWith: anInteger [
+	#(1 2 3) do: [:each | self valueOf: [each = 2 ifTrue: [^anInteger * each]]].
+	^0
+]
+
+{ #category : #entries }
+LauncherTestsModule >> ensuresReturns [
+	| count |
+	<callback: slong ()>
+	count := 0.
+	^(self oneEnsuring: [count := count + 10]) + count
+]
+
+{ #category : #testing }
+LauncherTestsModule >> oneEnsuring: aBlock [
+	[self valueOf: [^1]] ensure: aBlock.
+	^0
+]
+
+{ #category : #entries }
+LauncherTestsModule >> curtailsReturns [
+	| count |
+	<callback: slong ()>
+	count := 0.
+	^(self twoCurtailing: [count := count + 10]) + count
+]
+
+{ #category : #testing }
+LauncherTestsModule >> twoCurtailing: aBlock [
+	[^2] ifCurtailed: aBlock.
+	^0
+]
+
+{ #category : #entries }
 LauncherTestsModule >> sendsToSuper [
 	<callback: slong ()>
 	^self importsSizes
@@ -484,6 +546,159 @@ LauncherTestsModule >> remainderOf: anInteger by: aNumber [
 				ifTrue: [^remainder].
 			^remainder + aNumber]
 		ifFalse: [^nil]
+]
+
+{ #category : #entries }
+LauncherTestsModule >> sumOverflows [
+	<callback: slong ()>
+	^(self sum: 4611686018427387903 with: 1) - 4611686018427387903
+]
+
+{ #category : #entries }
+LauncherTestsModule >> sumOverflowsOnClassSide [
+	<callback: slong ()>
+	^(self class sum: 4611686018427387903 with: 1) - 4611686018427387903
+]
+
+{ #category : #private }
+LauncherTestsModule class >> sum: aNumber with: anotherNumber [
+	^aNumber + anotherNumber
+]
+
+{ #category : #entries }
+LauncherTestsModule >> differenceOverflows [
+	<callback: slong ()>
+	^(self difference: 4611686018427387903 with: -2) - 4611686018427387903
+]
+
+{ #category : #entries }
+LauncherTestsModule >> productOverflows [
+	<callback: slong ()>
+	^(self product: 4611686018427387903 with: 4) // 4611686018427387903
+]
+
+{ #category : #entries }
+LauncherTestsModule >> multipliesFloats [
+	<callback: slong ()>
+	^(self product: 2.5 with: 4) truncated
+]
+
+{ #category : #entries }
+LauncherTestsModule >> comparesFloats [
+	<callback: slong ()>
+	^(self is: 2.5 lowerThan: 3) ifTrue: [1] ifFalse: [0]
+]
+
+{ #category : #entries }
+LauncherTestsModule >> equatesStrings [
+	<callback: slong ()>
+	^(self is: 'abc' equalTo: 'abc' copy) ifTrue: [1] ifFalse: [0]
+]
+
+{ #category : #entries }
+LauncherTestsModule >> readsMinimum [
+	<callback: slong ()>
+	^-4611686018427387904 = (-4611686018427387903 - 1) ifTrue: [1] ifFalse: [0]
+]
+
+{ #category : #entries }
+LauncherTestsModule >> shiftsMinimum [
+	<callback: slong ()>
+	^(-4611686018427387904 bitShift: 1) // 4611686018427387904
+]
+
+{ #category : #entries }
+LauncherTestsModule >> sumsMixedSigns [
+	<callback: slong ()>
+	^(-4611686018427387904 - 2) + 4611686018427387904
+]
+
+{ #category : #entries }
+LauncherTestsModule >> sumsNegatives [
+	<callback: slong ()>
+	^-4611686018427387905 + -4611686018427387905 + 9223372036854775815
+]
+
+{ #category : #entries }
+LauncherTestsModule >> subtractsNegatives [
+	<callback: slong ()>
+	^4611686018427387904 - -4611686018427387905 - 9223372036854775800
+]
+
+{ #category : #private }
+LauncherTestsModule >> difference: aNumber with: anotherNumber [
+	^aNumber - anotherNumber
+]
+
+{ #category : #private }
+LauncherTestsModule >> is: anObject equalTo: anotherObject [
+	^anObject = anotherObject
+]
+
+{ #category : #private }
+LauncherTestsModule >> is: aNumber lowerThan: anotherNumber [
+	^aNumber < anotherNumber
+]
+
+{ #category : #private }
+LauncherTestsModule >> product: aNumber with: anotherNumber [
+	^aNumber * anotherNumber
+]
+
+{ #category : #private }
+LauncherTestsModule >> sum: aNumber with: anotherNumber [
+	^aNumber + anotherNumber
+]
+
+{ #category : #entries }
+LauncherTestsModule >> answersAssignments [
+	<callback: slong ()>
+	^self storesVersion: 9
+]
+
+{ #category : #private }
+LauncherTestsModule >> storesVersion: anObject [
+	| previous answer |
+	previous := version.
+	answer := version := anObject.
+	version := previous.
+	^answer
+]
+
+{ #category : #entries }
+LauncherTestsModule >> readsFrames [
+	<callback: slong ()>
+	^self answerFromFrame
+]
+
+{ #category : #private }
+LauncherTestsModule >> answerFromFrame [
+	| method |
+	method := self callerMethod.
+	method selector == #answerFromFrame ifFalse: [^0].
+	^self callerReceiver == self ifTrue: [42] ifFalse: [1]
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerMethod [
+	^ProcessLMRStack new codeAt: self _framePointer _asPointer
+]
+
+{ #category : #private }
+LauncherTestsModule >> callerReceiver [
+	^ProcessLMRStack new receiverAt: self _framePointer _asPointer
+]
+
+{ #category : #entries }
+LauncherTestsModule >> runsPrimitiveFailureCode [
+	<callback: slong ()>
+	^self failingPrimitive: 40
+]
+
+{ #category : #private }
+LauncherTestsModule >> failingPrimitive: anInteger [
+	<primitive: LauncherTestsMissing>
+	^anInteger + 2
 ]
 
 { #category : #entries }
@@ -743,6 +958,131 @@ LauncherTestsModule >> keepsYoungImports [
 	1 to: 300 do: [:i | (Array new: 8190) atAllPut: true].
 	selector := module class methodDictionary keys detect: [:s | s size = 19] ifNone: [^1].
 	^selector asString = 'launcherTestsFresh:' ifTrue: [42] ifFalse: [2]
+]
+
+{ #category : #entries }
+LauncherTestsModule >> keepsYoungStores [
+	| previous kept |
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	previous := version.
+	self keepFresh.
+	1 to: 300 do: [:i | (Array new: 8190) atAllPut: true].
+	kept := version.
+	version := previous.
+	^kept first
+]
+
+{ #category : #private }
+LauncherTestsModule >> keepFresh [
+	version := Array with: 42
+]
+
+{ #category : #entries }
+LauncherTestsModule >> keepsSpillsAcrossCollections [
+	| first |
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	first := self holdsAcrossCollections.
+	Memory current collectYoung.
+	^first + self holdsAcrossCollections
+]
+
+{ #category : #private }
+LauncherTestsModule >> holdsAcrossCollections [
+	| first second third fourth fifth |
+	first := Array with: 1.
+	Memory current collectYoung.
+	second := Array with: 2.
+	third := Array with: 3.
+	Memory current collectYoung.
+	fourth := Array with: 4.
+	fifth := Array with: 5.
+	Memory current collectYoung.
+	^first first + second first + third first + fourth first + fifth first
+]
+
+{ #category : #entries }
+LauncherTestsModule >> keepsSpillsBesideEnvironment [
+	<callback: slong ()>
+	self startFFI.
+	Memory current startUp.
+	^self holdsBesideClosure
+]
+
+{ #category : #private }
+LauncherTestsModule >> holdsBesideClosure [
+	| first second block |
+	first := Array with: 1.
+	block := [first first + 10].
+	second := Array with: 2.
+	Memory current collectYoung.
+	^first first + second first + (self valueOf: block)
+]
+
+{ #category : #entries }
+LauncherTestsModule >> keepsManySpills [
+	<callback: slong ()>
+	^self sumsManyFrom: 1
+]
+
+{ #category : #private }
+LauncherTestsModule >> sumsManyFrom: anInteger [
+	"the yourself sends keep all twenty values alive across a send"
+	| one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty |
+	one := anInteger yourself.
+	two := one + 1.
+	three := two + 1.
+	four := three + 1.
+	five := four + 1.
+	six := five + 1.
+	seven := six + 1.
+	eight := seven + 1.
+	nine := eight + 1.
+	ten := nine + 1.
+	eleven := ten + 1.
+	twelve := eleven + 1.
+	thirteen := twelve + 1.
+	fourteen := thirteen + 1.
+	fifteen := fourteen + 1.
+	sixteen := fifteen + 1.
+	seventeen := sixteen + 1.
+	eighteen := seventeen + 1.
+	nineteen := eighteen + 1.
+	twenty := nineteen + 1.
+	one yourself.
+	^one + two + three + four + five + six + seven + eight + nine + ten + eleven + twelve + thirteen + fourteen + fifteen + sixteen + seventeen + eighteen + nineteen + twenty
+]
+
+{ #category : #entries }
+LauncherTestsModule >> leavesDnuUnhandledInHelper [
+	"nest: leaves stale words where the frame of failsWith: goes"
+	<callback: slong ()>
+	Kernel host startUp.
+	self nest: 20.
+	^self failsWith: 3
+]
+
+{ #category : #private }
+LauncherTestsModule >> failsWith: anInteger [
+	"the yourself sends keep the temporaries in spill slots"
+	| first second third fourth fifth |
+	first := anInteger * 2.
+	self zork.
+	second := first + 1.
+	third := first + 2.
+	fourth := first + 3.
+	fifth := first + 4.
+	self yourself; yourself.
+	^first + second + third + fourth + fifth
+]
+
+{ #category : #private }
+LauncherTestsModule >> nest: anInteger [
+	anInteger = 0 ifTrue: [^0].
+	^(self nest: anInteger - 1) + 1
 ]
 
 { #category : #entries }
