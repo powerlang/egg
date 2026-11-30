@@ -58,6 +58,7 @@ OActivationContext >> haveFrame [
 
 { #category : #accessing }
 OActivationContext >> initialize [
+	super initialize.
 	hasFrame := false.
 	storesPreviousSelf := false.
 	loadsOwnNativeCode := false.

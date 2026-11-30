@@ -62,6 +62,7 @@ OJump >> dissolveReplacingWith: aJump [
 
 { #category : #initialization }
 OJump >> initialize [
+	super initialize.
 	arguments := OrderedCollection new
 ]
 

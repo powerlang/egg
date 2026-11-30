@@ -292,6 +292,7 @@ OBasicBlock >> indexOfParameter: aParameter [
 
 { #category : #unclassified }
 OBasicBlock >> initialize [
+	super initialize.
 	next := OEndInstruction new prev: self.
 	end := next.
 	predecessors := OrderedCollection new.
@@ -586,7 +587,8 @@ OBasicBlock >> printOn: aStream using: names [
 				nextPutAll: (names at: pred ifAbsent: 'missing') , ' | '].
 		aStream nextPutAll: (names at: predecessors last ifAbsent: 'missing')].
 	aStream nextPutAll: '/'.
-	parameters do: [:parameter | aStream nextPutAll: ' ' , (names at: parameter ifAbsent: ['missing'])].
+	parameters do: [:parameter |
+		aStream nextPutAll: ' ' , (names at: parameter ifAbsent: ['missing']) , ' : '; print: parameter type].
 	aStream
 		nextPutAll: String cr , (self printStringUsing: names)
 			, '===>'

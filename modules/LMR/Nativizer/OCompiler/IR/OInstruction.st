@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'prev',
 		'next',
-		'firstUse'
+		'firstUse',
+		'type'
 	],
 	#category : #IR
 }
@@ -176,6 +177,11 @@ OInstruction >> hasNext [
 { #category : #unclassified }
 OInstruction >> hasPrev [
 	^true
+]
+
+{ #category : #initialization }
+OInstruction >> initialize [
+	type := OType any
 ]
 
 { #category : #unclassified }
@@ -399,7 +405,8 @@ OInstruction >> printForwardOn: aStream [
 	aStream size > 100000 ifTrue: [
 		aStream nextPutAll: '...'.
 		^self].
-	aStream nextPutAll: self basicPrintString; cr.
+	self printOn: aStream.
+	aStream cr.
 	next printForwardOn: aStream
 ]
 
@@ -409,7 +416,8 @@ OInstruction >> printForwardOn: aStream using: names [
 		aStream nextPutAll: '...'.
 		^self].
 	aStream
-		nextPutAll: (names at: self) , ' := ' , (self printStringUsing: names);
+		nextPutAll: (names at: self) , ' := ' , (self printStringUsing: names) , ' : ';
+		print: type;
 		cr.
 	next printForwardOn: aStream using: names
 ]
@@ -421,13 +429,14 @@ OInstruction >> printOn: aStream [
 	aStrem nextPutAll: '-> '
 	"
 	aStream
-		nextPutAll: self basicPrintString
+		nextPutAll: self basicPrintString , ' : ';
+		print: type
 	"	next printForwardOn: aStream cr"
 ]
 
 { #category : #unclassified }
 OInstruction >> producesSmallInteger [
-	^false
+	^type isSmallInteger
 ]
 
 { #category : #unclassified }
@@ -520,6 +529,16 @@ OInstruction >> successorsDo: aBlock [
 { #category : #unclassified }
 OInstruction >> targets [
 	^OrderedCollection new
+]
+
+{ #category : #accessing }
+OInstruction >> type [
+	^type
+]
+
+{ #category : #accessing }
+OInstruction >> type: anOType [
+	type := anOType
 ]
 
 { #category : #unclassified }
