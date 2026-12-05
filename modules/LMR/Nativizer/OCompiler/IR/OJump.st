@@ -60,6 +60,11 @@ OJump >> dissolveReplacingWith: aJump [
 	super dissolveReplacingWith: aJump
 ]
 
+{ #category : #testing }
+OJump >> hasValue [
+	^false
+]
+
 { #category : #initialization }
 OJump >> initialize [
 	super initialize.

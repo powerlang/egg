@@ -551,6 +551,10 @@ OptimizingInstructionFragmenter >> visitDefineArgument: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingInstructionFragmenter >> visitDeoptMap: instruction [
+]
+
+{ #category : #unclassified }
 OptimizingInstructionFragmenter >> visitJump: instruction [
 	
 ]

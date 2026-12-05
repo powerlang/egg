@@ -42,6 +42,11 @@ OptimizingUsesVerifier >> visitBlockParameter: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingUsesVerifier >> visitDeoptMap: instruction [
+	instruction operandsDo: [:value | self verify: value usedBy: instruction]
+]
+
+{ #category : #unclassified }
 OptimizingUsesVerifier >> visitJump: instruction [
 	
 ]

@@ -30,7 +30,7 @@ ODeoptMapTest >> environment [
 
 { #category : #private }
 ODeoptMapTest >> hasDeoptMap: anInstruction [
-	^anInstruction isMessageSend and: [anInstruction deoptMap isEmpty not]
+	^anInstruction isMessageSend and: [anInstruction deoptMap notNil]
 ]
 
 { #category : #snippets }
@@ -75,6 +75,14 @@ ODeoptMapTest >> temporaries: anObject [
 ODeoptMapTest >> testStacksMatchTemplateDepths [
 	#(#keywords: #temporaries:) do: [:selector |
 		self verifyDepthsOf: self class >> selector]
+]
+
+{ #category : #tests }
+ODeoptMapTest >> testStateFollowsSend [
+	| states |
+	states := self statesOf: self class >> #pending:.
+	self deny: states isEmpty.
+	states do: [:state | self assert: state prev == state send]
 ]
 
 { #category : #tests }

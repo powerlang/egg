@@ -22,7 +22,7 @@ OSpillLivenessTest >> testLiveAcrossBlocks [
 	first add: before; add: store; add: early; endWithJumpTo: second.
 	second add: load; add: late.
 	loads := IdentityDictionary new.
-	loads at: load put: 3.
+	loads at: load put: #(3).
 	stores := IdentityDictionary new.
 	stores at: store put: 3.
 	liveness := OSpillLiveness new loads: loads stores: stores.

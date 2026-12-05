@@ -92,20 +92,21 @@ OMessageSend >> classBinding [
 
 { #category : #unclassified }
 OMessageSend >> dissolve [
-	self dropDeoptMap.
+	self dissolveAssociatedDeoptMap.
 	super dissolve
 ]
 
 { #category : #unclassified }
-OMessageSend >> dissolveReplacingWith: anInstruction [
-	self dropDeoptMap.
-	super dissolveReplacingWith: anInstruction
+OMessageSend >> dissolveAssociatedDeoptMap [
+	deoptMap ifNil: [^self].
+	deoptMap dissolve.
+	deoptMap := nil
 ]
 
-{ #category : #accessing }
-OMessageSend >> dropDeoptMap [
-	deoptMap removeUses.
-	deoptMap := ODeoptMap new
+{ #category : #unclassified }
+OMessageSend >> dissolveReplacingWith: anInstruction [
+	self dissolveAssociatedDeoptMap.
+	super dissolveReplacingWith: anInstruction
 ]
 
 { #category : #accessing }
@@ -126,13 +127,8 @@ OMessageSend >> deoptMap [
 { #category : #accessing }
 OMessageSend >> deoptMap: aDeoptMap [
 	deoptMap := aDeoptMap.
-	aDeoptMap send: self
-]
-
-{ #category : #initialization }
-OMessageSend >> initialize [
-	super initialize.
-	deoptMap := ODeoptMap new
+	aDeoptMap send: self.
+	self afterInsert: aDeoptMap
 ]
 
 { #category : #unclassified }
@@ -201,6 +197,5 @@ OMessageSend >> sendId: number [
 { #category : #unclassified }
 OMessageSend >> usesResultOf: anInstruction [
 	^receiver == anInstruction
-		or: [(arguments anySatisfy: [:argument | argument == anInstruction])
-		or: [deoptMap usesResultOf: anInstruction]]
+		or: [arguments anySatisfy: [:argument | argument == anInstruction]]
 ]

@@ -437,6 +437,10 @@ OptimizingVariableBinder >> visitDefineArgument: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingVariableBinder >> visitDeoptMap: aDeoptMap [
+]
+
+{ #category : #unclassified }
 OptimizingVariableBinder >> visitJump: aJumpInstruction [
 	
 ]

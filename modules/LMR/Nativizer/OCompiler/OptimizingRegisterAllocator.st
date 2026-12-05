@@ -429,7 +429,9 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 OptimizingRegisterAllocator >> reload: anOperand [
 	| user |
 	user := anOperand instruction.
-	user needsRegister ifTrue: [self insertLoadBefore: user at: nil changing: anOperand]
+	user needsRegister
+		ifTrue: [self insertLoadBefore: user at: nil changing: anOperand]
+		ifFalse: [frameMapper load: user from: locals]
 ]
 
 { #category : #unclassified }
@@ -559,6 +561,11 @@ OptimizingRegisterAllocator >> visitBlockParameter: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingRegisterAllocator >> visitDeoptMap: instruction [
+	instruction operandsDo: [:value | self use: value from: instruction]
+]
+
+{ #category : #unclassified }
 OptimizingRegisterAllocator >> visitJump: instruction [
 	
 ]
@@ -589,8 +596,7 @@ OptimizingRegisterAllocator >> visitMessageSend: instruction [
 		use: instruction receiver
 		from: instruction
 	"instruction arguments
-		do: [:operation | self use: operation from: instruction]".
-	instruction deoptMap valuesDo: [:value | self use: value from: instruction next]
+		do: [:operation | self use: operation from: instruction]"
 ]
 
 { #category : #unclassified }

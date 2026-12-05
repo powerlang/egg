@@ -17,14 +17,11 @@ Class {
 
 { #category : #unclassified }
 OInstruction >> acceptVisitor: aVisitor [
-	| following current |
+	| current |
 	current := self.
-	[
-		following := current next.
-		current isEnd]
-		whileFalse: [
-			current basicAcceptVisitor: aVisitor.
-			current := current next ifNil: [following]]
+	[current isEnd] whileFalse: [
+		current basicAcceptVisitor: aVisitor.
+		current := current next]
 ]
 
 { #category : #unclassified }
@@ -156,17 +153,15 @@ OInstruction >> dissolveIfUnused [
 OInstruction >> dissolveReplacingWith: anInstruction [
 	anInstruction afterConnect: next.
 	prev afterConnect: anInstruction.
-	prev := next := nil.
+	prev := nil.
 	self operandsDo: [:instruction | instruction removeUseBy: self].
 	self replaceAllUsesWith: anInstruction
 ]
 
 { #category : #unclassified }
 OInstruction >> do: aBlock [
-	| following |
-	following := next.
 	aBlock value: self.
-	next ifNil: [following do: aBlock] ifNotNil: [next do: aBlock]
+	next do: aBlock
 ]
 
 { #category : #unclassified }
@@ -181,6 +176,11 @@ OInstruction >> hasNext [
 
 { #category : #unclassified }
 OInstruction >> hasPrev [
+	^true
+]
+
+{ #category : #testing }
+OInstruction >> hasValue [
 	^true
 ]
 
@@ -314,13 +314,6 @@ OInstruction >> isUsedOnlyBy: instruction [
 { #category : #unclassified }
 OInstruction >> last [
 	^next last
-]
-
-{ #category : #unclassified }
-OInstruction >> lastValue [
-	| last |
-	last := self last.
-	^last isJump ifTrue: [last prev] ifFalse: [last]
 ]
 
 { #category : #unclassified }
@@ -466,8 +459,9 @@ OInstruction >> realReverseDo: aBlock [
 
 { #category : #unclassified }
 OInstruction >> remove [
+	"a removed instruction keeps next, so walks that removed it go on from there"
 	prev afterConnect: next.
-	prev := next := nil
+	prev := nil
 ]
 
 { #category : #unclassified }

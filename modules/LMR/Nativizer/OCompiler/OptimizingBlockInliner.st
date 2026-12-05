@@ -188,11 +188,12 @@ OptimizingBlockInliner >> inlineIfTrueifFalse: message in: block [
 
 { #category : #unclassified }
 OptimizingBlockInliner >> inlineInnerBlocksOf: basicBlock [
-	| currentBlock |
-	currentBlock := basicBlock.
-	basicBlock instructionsDo: [:instruction | 
-		(self shouldInline: instruction)
-			ifTrue: [currentBlock := self inline: instruction in: currentBlock]]
+	| message rest |
+	message := basicBlock
+		detect: [:inst | self shouldInline: inst]
+		ifNone: [^self].
+	rest := self inline: message in: basicBlock.
+	self inlineInnerBlocksOf: rest
 ]
 
 { #category : #unclassified }

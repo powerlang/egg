@@ -14,8 +14,10 @@
 
     The register allocator reports what the map needs while it allocates:
     load:from: and store:into: record the instructions that read and write
-    each spill slot (in loads and stores), and save:around: records the
-    values it keeps in registers pushed around each send (in saved).
+    each spill slot (in loads and stores), deopt maps included, as they
+    read their spilled values straight from the slots, and save:around:
+    records the values it keeps in registers pushed around each send (in
+    saved).
     Execution starts at mapFrom:, which OptimizingNativizer>>allocate calls
     after allocation, once it has set the activation record (record).
     mapFrom: gets the method's first block and hands it to OSpillLiveness
@@ -78,7 +80,9 @@ OFrameMapper >> kindOf: slot at: aMessageSend [
 
 { #category : #recording }
 OFrameMapper >> load: read from: slot [
-	loads at: read put: slot
+	| slots |
+	slots := loads at: read ifAbsentPut: [OrderedCollection new].
+	slots add: slot
 ]
 
 { #category : #private }
@@ -98,7 +102,6 @@ OFrameMapper >> mapFrom: entry [
 	liveness := OSpillLiveness new
 		loads: loads
 		stores: stores;
-		spilled: self spilledValues;
 		yourself.
 	segmenter := OFrameSegmenter new stores: stores.
 	liveness analyze: entry.
@@ -117,14 +120,6 @@ OFrameMapper >> spillSlots [
 	first := record fixedSlots + 1.
 	last := first + record spills - 1.
 	^first to: last
-]
-
-{ #category : #private }
-OFrameMapper >> spilledValues [
-	| values |
-	values := IdentityDictionary new.
-	stores keysAndValuesDo: [:store :slot | values at: store right put: slot].
-	^values
 ]
 
 { #category : #recording }

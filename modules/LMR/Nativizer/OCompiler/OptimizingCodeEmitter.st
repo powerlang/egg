@@ -1029,6 +1029,10 @@ OptimizingCodeEmitter >> visitBranch: branch comparing: aBoolean [
 ]
 
 { #category : #unclassified }
+OptimizingCodeEmitter >> visitDeoptMap: aDeoptMap [
+]
+
+{ #category : #unclassified }
 OptimizingCodeEmitter >> visitJump: aJump [
 	aJump target == self nextBlock ifTrue: [^self].
 	self assembleJumpTo: aJump target

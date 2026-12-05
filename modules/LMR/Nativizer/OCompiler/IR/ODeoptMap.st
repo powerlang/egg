@@ -18,23 +18,23 @@
     (SScript>>sendIds), which also names its template ResumePoint. values
     holds, in template frame order, the receiver, the arguments, the
     temporaries, the environment if the method has one, and then the operand
-    stack. A nil value means the slot holds nil. A deopt map is an IR node
-    (OValue) but not an instruction: it is in no basic block and stands
-    right after its send, which it answers as prev (and its block as
-    basicBlock), so walks over uses see its values live across the send. It
-    uses its values like an instruction does, so replacing a value updates
-    the state, and its send counts them as used right after it: the register
-    allocator keeps them alive across the call and OSpillLiveness keeps the
-    slots of spilled ones live at the send. A state reads a spilled value
-    from its slot, so it never needs it in a register (needsRegister). A
-    send without a deopt map holds an empty one (isEmpty).
-    OptimizingVisitor creates the state of each send with its environment
-    and operand stack.
+    stack. A nil value means the slot holds nil. A deopt map is an
+    instruction that OptimizingVisitor inserts right after its send; the
+    send and the state point to each other (deoptMap and send). Being
+    in the instruction list, the state is an ordinary later user of its
+    values: they stay alive across the send, replacing one updates the
+    state, and every pass visits it with visitDeoptMap:. It emits no code
+    and is never removed as unused (canHaveSideEffects). It reads a spilled
+    value from its slot, so it never needs it in a register (needsRegister)
+    and the register allocator records that read for OSpillLiveness. A send
+    the source has no state for (one made by an optimization) holds nil.
+    Dissolving a send dissolves its state too
+    (dissolveAssociatedDeoptMap).
 "
 
 Class {
 	#name : #ODeoptMap,
-	#superclass : #OValue,
+	#superclass : #OInstruction,
 	#instVars : [
 		'method',
 		'sendId',
@@ -61,23 +61,31 @@ ODeoptMap >> at: anInteger put: anInstruction [
 ]
 
 { #category : #accessing }
+ODeoptMap >> atOperand: anInteger [
+	^values at: anInteger
+]
+
+{ #category : #accessing }
 ODeoptMap >> atOperand: anInteger put: anInstruction [
 	values at: anInteger put: anInstruction
 ]
 
-{ #category : #accessing }
-ODeoptMap >> basicBlock [
-	^send basicBlock
+{ #category : #visiting }
+ODeoptMap >> basicAcceptVisitor: aVisitor [
+	^aVisitor visitDeoptMap: self
 ]
 
-{ #category : #initialization }
-ODeoptMap >> initialize [
-	values := #()
+{ #category : #printing }
+ODeoptMap >> basicPrintString [
+	^String streamContents: [:s |
+		s nextPutAll: '[state #'; print: sendId.
+		self operandsDo: [:value | s space; nextPutAll: value primitivePrintString].
+		s nextPut: $]]
 ]
 
 { #category : #testing }
-ODeoptMap >> isEmpty [
-	^values isEmpty
+ODeoptMap >> hasValue [
+	^false
 ]
 
 { #category : #accessing }
@@ -98,16 +106,28 @@ ODeoptMap >> needsRegister [
 	^false
 ]
 
-{ #category : #accessing }
-ODeoptMap >> prev [
-	"a state stands right after its send"
-	^send
+{ #category : #enumerating }
+ODeoptMap >> operandsDo: aBlock [
+	values do: [:value | value ifNotNil: [aBlock value: value]]
+]
+
+{ #category : #printing }
+ODeoptMap >> primitivePrintString [
+	^'{state}'
+]
+
+{ #category : #printing }
+ODeoptMap >> printStringUsing: names [
+	^String streamContents: [:s |
+		s nextPutAll: 'state #'; print: sendId.
+		self operandsDo: [:value | | name |
+			name := names at: value ifAbsent: ['missing'].
+			s space; nextPutAll: name]]
 ]
 
 { #category : #accessing }
-ODeoptMap >> removeUses [
-	values withIndexDo: [:value :index |
-		value ifNotNil: [value removeUse: self at: index]]
+ODeoptMap >> send [
+	^send
 ]
 
 { #category : #accessing }
@@ -139,7 +159,3 @@ ODeoptMap >> usesResultOf: anInstruction [
 	^values anySatisfy: [:value | value == anInstruction]
 ]
 
-{ #category : #enumerating }
-ODeoptMap >> valuesDo: aBlock [
-	values do: [:value | value ifNotNil: [aBlock value: value]]
-]

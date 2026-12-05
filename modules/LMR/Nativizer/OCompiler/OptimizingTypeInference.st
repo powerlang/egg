@@ -122,6 +122,11 @@ OptimizingTypeInference >> visitDefineArgument: anInstruction [
 ]
 
 { #category : #visiting }
+OptimizingTypeInference >> visitDeoptMap: aDeoptMap [
+	^OType any
+]
+
+{ #category : #visiting }
 OptimizingTypeInference >> visitJump: anInstruction [
 	^OType any
 ]
