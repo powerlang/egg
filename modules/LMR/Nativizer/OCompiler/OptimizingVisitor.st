@@ -51,6 +51,24 @@ OptimizingVisitor >> bindingOf: anIdentifierNode [
 ]
 
 { #category : #private }
+OptimizingVisitor >> buildDeoptMapOf: aMessageSend at: aMessageNode [
+	| pending |
+	pending := stack copy.
+	(self keepsReceiverOf: aMessageNode) ifTrue: [pending add: aMessageSend receiver].
+	self buildDeoptMapOf: aMessageSend at: aMessageNode stack: pending environment: environment
+]
+
+{ #category : #private }
+OptimizingVisitor >> buildDeoptMapOf: aMessageSend at: aNode stack: pending environment: anInstruction [
+	| id map |
+	id := sendIds at: aNode.
+	aMessageSend sendId: id.
+	map := ODeoptMap on: method at: id.
+	map stack: pending environment: anInstruction.
+	aMessageSend deoptMap: map
+]
+
+{ #category : #private }
 OptimizingVisitor >> captureNext: aStream into: closure at: anInteger [
 	"a block that only returns from home captures an environment its method does not have"
 	| value index |
@@ -119,12 +137,13 @@ OptimizingVisitor >> initialize [
 ]
 
 { #category : #private }
-OptimizingVisitor >> initializeEnvironmentFor: aCompiledMethod [
+OptimizingVisitor >> initializeEnvironmentOf: aMethodNode [
 	| array size |
-	aCompiledMethod hasEnvironment ifFalse: [^self].
+	method hasEnvironment ifFalse: [^self].
 	array := self constant: Array.
-	size := self constant: aCompiledMethod environmentCount.
-	environment := self send: #new: to: array with: {size}
+	size := self constant: method environmentCount.
+	environment := self send: #new: to: array with: {size}.
+	self buildDeoptMapOf: environment at: aMethodNode stack: #() environment: nil
 ]
 
 { #category : #private }
@@ -173,16 +192,6 @@ OptimizingVisitor >> keepsReceiverOf: aMessageNode [
 ]
 
 { #category : #private }
-OptimizingVisitor >> noteFrameOf: aMessageSend at: aMessageNode [
-	| pending map |
-	pending := stack copy.
-	(self keepsReceiverOf: aMessageNode) ifTrue: [pending add: aMessageSend receiver].
-	map := ODeoptMap on: method at: aMessageSend sendId.
-	map stack: pending environment: environment.
-	aMessageSend deoptMap: map
-]
-
-{ #category : #private }
 OptimizingVisitor >> pushesReceiverOf: aMessageNode [
 	aMessageNode isCascadeMessage ifTrue: [^false].
 	aMessageNode isInlined ifTrue: [^false].
@@ -200,7 +209,7 @@ OptimizingVisitor >> read: aBinding [
 
 { #category : #unclassified }
 OptimizingVisitor >> send: aMessageNode to: anInstruction [
-	| depth arguments send block id |
+	| depth arguments send block |
 	block := currentBlock.
 	depth := stack size.
 	(self pushesReceiverOf: aMessageNode) ifTrue: [stack add: anInstruction].
@@ -211,11 +220,9 @@ OptimizingVisitor >> send: aMessageNode to: anInstruction [
 		receiver: anInstruction
 		selector: aMessageNode selector value asSymbol
 		arguments: arguments.
-	id := sendIds at: aMessageNode.
-	send sendId: id.
 	aMessageNode receiver isSuper ifTrue: [send beSuperFrom: classBinding].
 	block add: send.
-	self noteFrameOf: send at: aMessageNode.
+	self buildDeoptMapOf: send at: aMessageNode.
 	^send
 ]
 
@@ -315,7 +322,7 @@ OptimizingVisitor >> visitMethod: aMethodNode [
 	method := aMethodNode compiledCode.
 	sendIds := aMethodNode sendIds.
 	1 to: argumentsCount do: [:i | self insertDefineArgument: ('arg', i printString) asSymbol].
-	self initializeEnvironmentFor: aMethodNode compiledCode.
+	self initializeEnvironmentOf: aMethodNode.
 	self visitScript: aMethodNode.
 	last := currentBlock lastValue.
 	last isReturn ifFalse: [self insertReturnSelf]

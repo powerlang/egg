@@ -15,6 +15,13 @@ ODeoptMapTest >> binary: anObject [
 ]
 
 { #category : #snippets }
+ODeoptMapTest >> captures: anObject [
+	| value |
+	value := anObject foo.
+	^[value bar]
+]
+
+{ #category : #snippets }
 ODeoptMapTest >> cascade: anObject [
 	^anObject foo; bar: anObject baz; yourself
 ]
@@ -93,6 +100,21 @@ ODeoptMapTest >> temporaries: anObject [
 	first := anObject foo.
 	second := first bar.
 	^second baz: first
+]
+
+{ #category : #tests }
+ODeoptMapTest >> testEnvironmentAllocationHasMap [
+	| method last maps allocation depths known |
+	method := self class >> #captures:.
+	last := method sexpressions sendIds size.
+	maps := self mapsOf: method.
+	allocation := maps detect: [:map | map send selector == #new:].
+	depths := self depthsOf: method.
+	known := depths includesKey: allocation sendId.
+	self
+		assert: allocation sendId equals: last;
+		assert: allocation frame stack isEmpty;
+		assert: known
 ]
 
 { #category : #tests }

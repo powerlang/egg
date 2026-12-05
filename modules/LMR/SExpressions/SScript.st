@@ -63,6 +63,7 @@ SScript >> sendIds [
 	self nodesDo: [:node |
 		(node isMessage or: [node isCascadeMessage])
 			ifTrue: [ids at: node put: ids size + 1]].
+	ids at: self put: ids size + 1.
 	^ids
 ]
 

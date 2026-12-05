@@ -125,6 +125,14 @@ TemplateJIT >> bindSiteFor: aSymbol [
 	^BindSite name: name method: method
 ]
 
+{ #category : #'resume points' }
+TemplateJIT >> buildResumePointOf: anSMessage [
+	| id point |
+	id := sendIds at: anSMessage ifAbsent: [^self].
+	point := ResumePoint new id: id pc: assembler currentAddress depth: stackCount.
+	resumePoints add: point
+]
+
 { #category : #services }
 TemplateJIT >> loadBindSite: aSymbol [
 	| site index unbound done |
@@ -401,6 +409,19 @@ TemplateJIT >> emitMarshalling: count [
 ]
 
 { #category : #services }
+TemplateJIT >> emitEnvironmentAllocation [
+	assembler
+		pushSmallInteger: method environmentCount;
+		loadRwithM.
+	self
+		emitSend: #newEnvironment:;
+		buildResumePointOf: activeScript.
+	assembler
+		loadEwithR;
+		pushE
+]
+
+{ #category : #services }
 TemplateJIT >> emitEpilogue [
 	method hasBlocks
 		ifTrue: [ assembler restoreCallerEnvironment ].
@@ -477,7 +498,7 @@ TemplateJIT >> emitSend: selector super: aBoolean [
 TemplateJIT >> emitSendOf: anSMessage super: aBoolean [
 	self emitSend: anSMessage selector super: aBoolean.
 	stackCount := stackCount - anSMessage arguments size.
-	self noteResumePointOf: anSMessage
+	self buildResumePointOf: anSMessage
 ]
 
 { #category : #services }
@@ -524,13 +545,7 @@ TemplateJIT >> initializeMethodEnvironment [
 		ifFalse: [ ^ self ].
 	assembler pushE.
 	method hasEnvironment
-		ifTrue: [ assembler
-				pushSmallInteger: method environmentCount;
-				loadRwithM.
-			self emitSend: #newEnvironment:.
-			assembler
-				loadEwithR;
-				pushE ]
+		ifTrue: [ self emitEnvironmentAllocation ]
 		ifFalse: [ assembler pushNil ]
 ]
 
@@ -728,14 +743,6 @@ TemplateJIT >> nativizeBlock: anSBlock [
 { #category : #services }
 TemplateJIT >> nilLiteral [
 	assembler loadRwithNil
-]
-
-{ #category : #'resume points' }
-TemplateJIT >> noteResumePointOf: anSMessage [
-	| id point |
-	id := sendIds at: anSMessage ifAbsent: [^self].
-	point := ResumePoint new id: id pc: assembler currentAddress depth: stackCount.
-	resumePoints add: point
 ]
 
 { #category : #services }
@@ -1039,7 +1046,7 @@ TemplateJIT >> visitOptimizedMessage: anSMessage [
 		assembler: assembler;
 		nativizer: self.
 	nativizer inlineMessage.
-	self noteResumePointOf: anSMessage
+	self buildResumePointOf: anSMessage
 ]
 
 { #category : #services }
