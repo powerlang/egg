@@ -9,6 +9,16 @@ Class {
 	#category : #'LMR.Nativizer.OCompiler.Tests'
 }
 
+{ #category : #snippets }
+ODeoptMapTest >> binary: anObject [
+	^(anObject foo + anObject bar) * 2 - (self baz: anObject quux)
+]
+
+{ #category : #snippets }
+ODeoptMapTest >> cascade: anObject [
+	^anObject foo; bar: anObject baz; yourself
+]
+
 { #category : #private }
 ODeoptMapTest >> depthsOf: aCompiledMethod [
 	| nativizer points depths |
@@ -73,7 +83,7 @@ ODeoptMapTest >> temporaries: anObject [
 
 { #category : #tests }
 ODeoptMapTest >> testStacksMatchTemplateDepths [
-	#(#keywords: #temporaries:) do: [:selector |
+	#(#binary: #cascade: #keywords: #temporaries:) do: [:selector |
 		self verifyDepthsOf: self class >> selector]
 ]
 

@@ -32,7 +32,8 @@ OptimizingVisitor class >> new [
 OptimizingVisitor >> argument: aNode of: aMessageNode [
 	| value |
 	value := aNode acceptVisitor: self.
-	aMessageNode isInlined ifFalse: [stack add: value].
+	(aMessageNode isInlined or: [aMessageNode isOptimized])
+		ifFalse: [stack add: value].
 	^value
 ]
 
@@ -185,6 +186,7 @@ OptimizingVisitor >> noteFrameOf: aMessageSend at: aMessageNode [
 OptimizingVisitor >> pushesReceiverOf: aMessageNode [
 	aMessageNode isCascadeMessage ifTrue: [^false].
 	aMessageNode isInlined ifTrue: [^false].
+	aMessageNode isOptimized ifTrue: [^true].
 	^(self isSelfSend: aMessageNode) not and: [aMessageNode arguments notEmpty]
 ]
 
@@ -273,7 +275,9 @@ OptimizingVisitor >> visitBlock: aBlockNode [
 OptimizingVisitor >> visitCascade: aCascadeNode [
 	| receiver result |
 	receiver := aCascadeNode receiver acceptVisitor: self.
+	stack add: receiver.
 	aCascadeNode messages do: [:node | result := self send: node to: receiver].
+	stack removeLast.
 	^result
 ]
 
