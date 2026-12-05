@@ -215,7 +215,7 @@ OptimizingVisitor >> send: aMessageNode to: anInstruction [
 	send sendId: id.
 	aMessageNode receiver isSuper ifTrue: [send beSuperFrom: classBinding].
 	block add: send.
-	aMessageNode isInlined ifFalse: [self noteFrameOf: send at: aMessageNode].
+	self noteFrameOf: send at: aMessageNode.
 	^send
 ]
 

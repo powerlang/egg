@@ -38,14 +38,16 @@ ODeoptMapTest >> environment [
 		yourself
 ]
 
-{ #category : #private }
-ODeoptMapTest >> hasDeoptMap: anInstruction [
-	^anInstruction isMessageSend and: [anInstruction deoptMap notNil]
-]
-
 { #category : #snippets }
 ODeoptMapTest >> keywords: anObject [
 	^anObject foo: anObject bar baz: (anObject quux: 3)
+]
+
+{ #category : #snippets }
+ODeoptMapTest >> loops: anObject [
+	1 to: anObject size do: [:i | anObject foo: i].
+	anObject size timesRepeat: [anObject bar].
+	^anObject baz
 ]
 
 { #category : #snippets }
@@ -54,12 +56,19 @@ ODeoptMapTest >> pending: anObject [
 ]
 
 { #category : #private }
-ODeoptMapTest >> statesIn: aBasicBlock [
-	| instructions sends |
+ODeoptMapTest >> sendsIn: aBasicBlock [
+	| instructions |
 	instructions := OrderedCollection new.
 	aBasicBlock instructionsWithSuccessorsDo: [:inst | instructions add: inst].
-	sends := instructions select: [:inst | self hasDeoptMap: inst].
-	^sends collect: [:send | send deoptMap]
+	^instructions select: [:inst | inst isMessageSend]
+]
+
+{ #category : #private }
+ODeoptMapTest >> statesIn: aBasicBlock [
+	| sends noted |
+	sends := self sendsIn: aBasicBlock.
+	noted := sends select: [:send | send deoptMap notNil].
+	^noted collect: [:send | send deoptMap]
 ]
 
 { #category : #private }
@@ -79,6 +88,17 @@ ODeoptMapTest >> temporaries: anObject [
 	first := anObject foo.
 	second := first bar.
 	^second baz
+]
+
+{ #category : #tests }
+ODeoptMapTest >> testInlinedSendsHaveStates [
+	| nativizer sends |
+	nativizer := OptimizingNativizer new
+		environment: self environment;
+		method: self class >> #loops:;
+		yourself.
+	sends := self sendsIn: nativizer firstBlock.
+	self assert: (sends conform: [:send | send deoptMap notNil])
 ]
 
 { #category : #tests }
