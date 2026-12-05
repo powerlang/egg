@@ -10,8 +10,30 @@ Class {
 }
 
 { #category : #tests }
+OFrameMapperTest >> testFindsSlotsOfMergedValues [
+	| value copy store predecessor join merge mapper slot |
+	value := OLoadConstant valued: 1.
+	copy := OUnaryOperation receiver: value name: #copy.
+	store := OTernaryOperation
+		receiver: value
+		left: 1
+		right: copy
+		name: #_basicAt:put:.
+	predecessor := OBasicBlock new.
+	join := OBasicBlock new.
+	predecessor add: value; add: copy; add: store; endWithJumpTo: join.
+	merge := join newParameter.
+	merge addVariable: copy from: predecessor.
+	mapper := OFrameMapper new
+		store: store into: 3;
+		yourself.
+	slot := mapper spilledSlotOf: merge.
+	self assert: slot equals: 3
+]
+
+{ #category : #tests }
 OFrameMapperTest >> testMapsSlots [
-	| record block object native store send load mapper expected |
+	| record block object native store send load mapper kinds expected |
 	record := OActivationContext new spills: 2; yourself.
 	block := OBasicBlock new.
 	object := OLoadConstant valued: 1.
@@ -32,13 +54,13 @@ OFrameMapperTest >> testMapsSlots [
 		save: {object. native} around: send;
 		yourself.
 	mapper mapFrom: block.
-	expected := FrameMap new: 6.
-	expected
-		at: 1 put: FrameMap objectSlot;
-		at: 2 put: FrameMap objectSlot;
-		at: 3 put: FrameMap nativeSlot;
-		at: 4 put: FrameMap deadSlot;
-		at: 5 put: FrameMap objectSlot;
-		at: 6 put: FrameMap nativeSlot.
-	self assert: send frameMap equals: expected
+	kinds := send frameMap kinds asArray.
+	expected := {
+		FrameMap objectSlot.
+		FrameMap objectSlot.
+		FrameMap nativeSlot.
+		FrameMap deadSlot.
+		FrameMap objectSlot.
+		FrameMap nativeSlot}.
+	self assert: kinds equals: expected
 ]

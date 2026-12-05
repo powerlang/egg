@@ -70,7 +70,7 @@ OFrameMapTest >> map: selector of: nativizer [
 	| code site |
 	code := nativizer nativize.
 	site := code sendSites detect: [:each | each selector == selector].
-	^site frameMap
+	^site frameMap kinds
 ]
 
 { #category : #private }

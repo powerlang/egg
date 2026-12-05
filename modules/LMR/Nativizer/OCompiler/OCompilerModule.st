@@ -14,7 +14,7 @@ OCompilerModule >> imports [
 	^{
 		#Kernel -> #(Array Association Boolean ByteArray CharacterArray Closure CompiledBlock CompiledCode CompiledMethod Error Object OrderedCollection Dictionary IdentityDictionary IdentitySet ProtoObject Set Species String).
 		#'Kernel.LMR' -> #(LMRProtoObject LMRSpecies).
-		#LMR -> #(BindSite FrameMap GCSpace NativeCode SendSite).
+		#LMR -> #(BindSite DeoptFrame FrameMap GCSpace NativeCode SendSite).
 		#'LMR.SExpressions' -> #(SArgumentBinding SSelfBinding STemporaryBinding).
 		#'LMR.Nativizer.Assembly.Intel' -> #(AMD64CodeGenerator AMD64TemplateAssembler Register).
 		#'LMR.Nativizer.Assembly' -> #(GenericAssembler).

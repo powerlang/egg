@@ -30,6 +30,13 @@
     method saves it (see FrameMap); and last the saved registers, each of
     the kind of its value. The map is kept in the OMessageSend, from where
     OptimizingCodeEmitter copies it into the SendSite it emits.
+    spilledSlotOf: answers the slot a value was spilled to (from stores).
+    A block parameter has no store of its own: its value is in the slot
+    its incoming values were spilled to.
+    framesOf: turns the frames of a send's deopt map into DeoptFrames, in
+    the same order, for the frames of the send's FrameMap. A deopt map
+    reads its values from their slots, so each value that is not a
+    constant has one, or the compiler has a bug.
 "
 
 Class {
@@ -65,11 +72,37 @@ OFrameMapper >> addSpillsOf: aMessageSend to: kinds [
 	slots collect: [:slot | self kindOf: slot at: aMessageSend] in: kinds
 ]
 
+{ #category : #private }
+OFrameMapper >> frameOf: aDeoptFrame at: aMessageSend [
+	| target |
+	target := DeoptFrame
+		on: aDeoptFrame method
+		at: aDeoptFrame sendId
+		size: aDeoptFrame values size.
+	aDeoptFrame values withIndexDo: [:value :index |
+		self locate: value at: aMessageSend in: target at: index].
+	^target
+]
+
+{ #category : #private }
+OFrameMapper >> framesOf: aMessageSend [
+	| map |
+	map := aMessageSend deoptMap.
+	map ifNil: [^nil].
+	^map frames collect: [:frame | self frameOf: frame at: aMessageSend]
+]
+
 { #category : #initialization }
 OFrameMapper >> initialize [
 	loads := IdentityDictionary new.
 	stores := IdentityDictionary new.
 	saved := IdentityDictionary new
+]
+
+{ #category : #private }
+OFrameMapper >> is: value definedBy: anInstruction [
+	anInstruction == value ifTrue: [^true].
+	^value isBlockParameter and: [value variables includes: anInstruction]
 ]
 
 { #category : #private }
@@ -86,14 +119,25 @@ OFrameMapper >> load: read from: slot [
 ]
 
 { #category : #private }
+OFrameMapper >> locate: value at: aMessageSend in: target at: anInteger [
+	| slot |
+	value ifNil: [^target at: anInteger putConstant: nil].
+	value isConstant ifTrue: [^target at: anInteger putConstant: value value].
+	slot := self slotOf: value at: aMessageSend.
+	target at: anInteger putSlot: slot
+]
+
+{ #category : #private }
 OFrameMapper >> map: aMessageSend [
-	| kinds map |
+	| kinds bytes frames map |
 	kinds := OrderedCollection new.
 	record fixedSlots timesRepeat: [kinds add: FrameMap objectSlot].
 	self addSpillsOf: aMessageSend to: kinds.
 	record savesPreviousSelf ifTrue: [kinds add: FrameMap objectSlot].
 	self addSavedOf: aMessageSend to: kinds.
-	map := FrameMap withAll: kinds.
+	bytes := ByteArray withAll: kinds.
+	frames := self framesOf: aMessageSend.
+	map := FrameMap kinds: bytes frames: frames.
 	aMessageSend frameMap: map
 ]
 
@@ -115,11 +159,34 @@ OFrameMapper >> save: values around: aMessageSend [
 ]
 
 { #category : #private }
+OFrameMapper >> savedSelfSlots [
+	^record savesPreviousSelf ifTrue: [1] ifFalse: [0]
+]
+
+{ #category : #private }
+OFrameMapper >> slotOf: value at: aMessageSend [
+	| values index |
+	values := saved at: aMessageSend ifAbsent: [#()].
+	index := values indexOf: value.
+	index > 0 ifTrue: [^record fixedSlots + record spills + self savedSelfSlots + index].
+	^self spilledSlotOf: value
+]
+
+{ #category : #private }
 OFrameMapper >> spillSlots [
 	| first last |
 	first := record fixedSlots + 1.
 	last := first + record spills - 1.
 	^first to: last
+]
+
+{ #category : #private }
+OFrameMapper >> spilledSlotOf: value [
+	| store |
+	store := stores keys
+		detect: [:write | self is: value definedBy: write right]
+		ifNone: [self error: 'a value of a deopt map is in no slot'].
+	^stores at: store
 ]
 
 { #category : #recording }

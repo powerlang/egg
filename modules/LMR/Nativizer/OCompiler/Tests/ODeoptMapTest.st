@@ -81,6 +81,20 @@ ODeoptMapTest >> maxOf: anInteger [
 	^3 max: anInteger
 ]
 
+{ #category : #private }
+ODeoptMapTest >> nativizerFor: aCompiledMethod [
+	| linker |
+	linker := CompositeMessageLinker new
+		add: InlineMessageLinker new;
+		add: LookupLinker new;
+		yourself.
+	^OptimizingNativizer new
+		environment: self environment;
+		messageLinker: linker;
+		method: aCompiledMethod;
+		yourself
+]
+
 { #category : #snippets }
 ODeoptMapTest >> pending: anObject [
 	^anObject foo: anObject size bar: anObject baz
@@ -190,16 +204,8 @@ ODeoptMapTest >> testMapFollowsSend [
 
 { #category : #tests }
 ODeoptMapTest >> testMapsKeepValuesAlive [
-	| linker nativizer maps baz |
-	linker := CompositeMessageLinker new
-		add: InlineMessageLinker new;
-		add: LookupLinker new;
-		yourself.
-	nativizer := OptimizingNativizer new
-		environment: self environment;
-		messageLinker: linker;
-		method: self class >> #pending:;
-		yourself.
+	| nativizer maps baz |
+	nativizer := self nativizerFor: self class >> #pending:.
 	nativizer nativize.
 	maps := self mapsIn: nativizer firstBlock.
 	baz := maps detect: [:map | map sendId = 3].
@@ -232,6 +238,23 @@ ODeoptMapTest >> testSendsWithoutMapsAreNotInlined [
 	nativizer inlineExactSends.
 	after := self sendsIn: nativizer firstBlock.
 	self assert: (after includes: max)
+]
+
+{ #category : #tests }
+ODeoptMapTest >> testSitesDescribeFrames [
+	| nativizer code bar frames frame indexes constants |
+	nativizer := self nativizerFor: self class >> #temporaries:.
+	code := nativizer nativize.
+	bar := code sendSites detect: [:site | site selector == #bar].
+	frames := bar frameMap frames.
+	frame := frames first.
+	indexes := 1 to: frame valueCount.
+	constants := indexes collect: [:index | frame isConstantAt: index].
+	self
+		assert: frames size equals: 1;
+		assert: frame method equals: self class >> #temporaries:;
+		assert: frame sendId equals: 2;
+		assert: constants asArray equals: #(false false false true)
 ]
 
 { #category : #tests }
