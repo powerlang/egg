@@ -8,17 +8,17 @@
     Deoptimization turns activations of optimized code into activations of
     the method's template JIT code. Activations stack up as sends are made,
     so the ones to convert are stopped at a send site, and send sites are
-    the points where a frame state is needed. The template frame keeps the
+    the points where a deopt map is needed. The template frame keeps the
     receiver, arguments, temporaries, environment and pending operands in
     slots, while the optimized frame keeps them as IR values, or drops them
-    once dead. A frame state says which IR value each template slot holds at
+    once dead. A deopt map says which IR value each template slot holds at
     one OMessageSend.
 
     method is the CompiledMethod, sendId the id of the source send
     (SScript>>sendIds), which also names its template ResumePoint. values
     holds, in template frame order, the receiver, the arguments, the
     temporaries, the environment if the method has one, and then the operand
-    stack. A nil value means the slot holds nil. A frame state is an IR node
+    stack. A nil value means the slot holds nil. A deopt map is an IR node
     (OValue) but not an instruction: it is in no basic block and stands
     right after its send, which it answers as prev (and its block as
     basicBlock), so walks over uses see its values live across the send. It
@@ -27,13 +27,13 @@
     allocator keeps them alive across the call and OSpillLiveness keeps the
     slots of spilled ones live at the send. A state reads a spilled value
     from its slot, so it never needs it in a register (needsRegister). A
-    send without a frame state holds an empty one (isEmpty).
+    send without a deopt map holds an empty one (isEmpty).
     OptimizingVisitor creates the state of each send with its environment
     and operand stack.
 "
 
 Class {
-	#name : #OFrameState,
+	#name : #ODeoptMap,
 	#superclass : #OValue,
 	#instVars : [
 		'method',
@@ -45,88 +45,88 @@ Class {
 }
 
 { #category : #'instance creation' }
-OFrameState class >> on: aCompiledMethod at: anInteger [
+ODeoptMap class >> on: aCompiledMethod at: anInteger [
 	^self new method: aCompiledMethod sendId: anInteger
 ]
 
 { #category : #accessing }
-OFrameState >> argumentCount [
+ODeoptMap >> argumentCount [
 	^method argumentCount
 ]
 
 { #category : #accessing }
-OFrameState >> at: anInteger put: anInstruction [
+ODeoptMap >> at: anInteger put: anInstruction [
 	values at: anInteger put: anInstruction.
 	anInstruction addUse: self at: anInteger
 ]
 
 { #category : #accessing }
-OFrameState >> atOperand: anInteger put: anInstruction [
+ODeoptMap >> atOperand: anInteger put: anInstruction [
 	values at: anInteger put: anInstruction
 ]
 
 { #category : #accessing }
-OFrameState >> basicBlock [
+ODeoptMap >> basicBlock [
 	^send basicBlock
 ]
 
 { #category : #initialization }
-OFrameState >> initialize [
+ODeoptMap >> initialize [
 	values := #()
 ]
 
 { #category : #testing }
-OFrameState >> isEmpty [
+ODeoptMap >> isEmpty [
 	^values isEmpty
 ]
 
 { #category : #accessing }
-OFrameState >> localCount [
+ODeoptMap >> localCount [
 	| count |
 	count := 1 + self argumentCount + method tempCount.
 	^method hasEnvironment ifTrue: [count + 1] ifFalse: [count]
 ]
 
 { #category : #accessing }
-OFrameState >> method: aCompiledMethod sendId: anInteger [
+ODeoptMap >> method: aCompiledMethod sendId: anInteger [
 	method := aCompiledMethod.
 	sendId := anInteger
 ]
 
 { #category : #testing }
-OFrameState >> needsRegister [
+ODeoptMap >> needsRegister [
 	^false
 ]
 
 { #category : #accessing }
-OFrameState >> prev [
+ODeoptMap >> prev [
 	"a state stands right after its send"
 	^send
 ]
 
 { #category : #accessing }
-OFrameState >> removeUses [
+ODeoptMap >> removeUses [
 	values withIndexDo: [:value :index |
 		value ifNotNil: [value removeUse: self at: index]]
 ]
 
 { #category : #accessing }
-OFrameState >> send: aMessageSend [
+ODeoptMap >> send: aMessageSend [
 	send := aMessageSend
 ]
 
 { #category : #accessing }
-OFrameState >> sendId [
+ODeoptMap >> sendId [
 	^sendId
 ]
 
 { #category : #accessing }
-OFrameState >> stack [
+ODeoptMap >> stack [
 	^values allButFirst: self localCount
 ]
 
 { #category : #accessing }
-OFrameState >> stack: aCollection environment: anInstruction [
+ODeoptMap >> stack: aCollection environment: anInstruction [
 	| count |
 	count := self localCount.
 	values := Array new: count + aCollection size.
@@ -135,11 +135,11 @@ OFrameState >> stack: aCollection environment: anInstruction [
 ]
 
 { #category : #testing }
-OFrameState >> usesResultOf: anInstruction [
+ODeoptMap >> usesResultOf: anInstruction [
 	^values anySatisfy: [:value | value == anInstruction]
 ]
 
 { #category : #enumerating }
-OFrameState >> valuesDo: aBlock [
+ODeoptMap >> valuesDo: aBlock [
 	values do: [:value | value ifNotNil: [aBlock value: value]]
 ]

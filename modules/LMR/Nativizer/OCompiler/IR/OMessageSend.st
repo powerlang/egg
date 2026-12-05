@@ -13,7 +13,7 @@ Class {
 		'classBinding',
 		'frameMap',
 		'sendId',
-		'frameState'
+		'deoptMap'
 	],
 	#category : #IR
 }
@@ -92,20 +92,20 @@ OMessageSend >> classBinding [
 
 { #category : #unclassified }
 OMessageSend >> dissolve [
-	self dropFrameState.
+	self dropDeoptMap.
 	super dissolve
 ]
 
 { #category : #unclassified }
 OMessageSend >> dissolveReplacingWith: anInstruction [
-	self dropFrameState.
+	self dropDeoptMap.
 	super dissolveReplacingWith: anInstruction
 ]
 
 { #category : #accessing }
-OMessageSend >> dropFrameState [
-	frameState removeUses.
-	frameState := OFrameState new
+OMessageSend >> dropDeoptMap [
+	deoptMap removeUses.
+	deoptMap := ODeoptMap new
 ]
 
 { #category : #accessing }
@@ -119,20 +119,20 @@ OMessageSend >> frameMap: aFrameMap [
 ]
 
 { #category : #accessing }
-OMessageSend >> frameState [
-	^frameState
+OMessageSend >> deoptMap [
+	^deoptMap
 ]
 
 { #category : #accessing }
-OMessageSend >> frameState: aFrameState [
-	frameState := aFrameState.
-	aFrameState send: self
+OMessageSend >> deoptMap: aDeoptMap [
+	deoptMap := aDeoptMap.
+	aDeoptMap send: self
 ]
 
 { #category : #initialization }
 OMessageSend >> initialize [
 	super initialize.
-	frameState := OFrameState new
+	deoptMap := ODeoptMap new
 ]
 
 { #category : #unclassified }
@@ -202,5 +202,5 @@ OMessageSend >> sendId: number [
 OMessageSend >> usesResultOf: anInstruction [
 	^receiver == anInstruction
 		or: [(arguments anySatisfy: [:argument | argument == anInstruction])
-		or: [frameState usesResultOf: anInstruction]]
+		or: [deoptMap usesResultOf: anInstruction]]
 ]

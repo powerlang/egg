@@ -590,7 +590,7 @@ OptimizingRegisterAllocator >> visitMessageSend: instruction [
 		from: instruction
 	"instruction arguments
 		do: [:operation | self use: operation from: instruction]".
-	instruction frameState valuesDo: [:value | self use: value from: instruction next]
+	instruction deoptMap valuesDo: [:value | self use: value from: instruction next]
 ]
 
 { #category : #unclassified }

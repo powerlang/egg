@@ -176,9 +176,9 @@ OptimizingVisitor >> noteFrameOf: aMessageSend at: aMessageNode [
 	| pending state |
 	pending := stack copy.
 	(self keepsReceiverOf: aMessageNode) ifTrue: [pending add: aMessageSend receiver].
-	state := OFrameState on: method at: aMessageSend sendId.
+	state := ODeoptMap on: method at: aMessageSend sendId.
 	state stack: pending environment: environment.
-	aMessageSend frameState: state
+	aMessageSend deoptMap: state
 ]
 
 { #category : #private }

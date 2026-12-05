@@ -26,7 +26,7 @@
     start of its successors, kept in liveIn. In a loop, a block needs a
     successor that was not walked yet, so the walk is repeated until no
     block gains a live slot. Answers are read with isLive:at: and sendsDo:.
-    A send's frame state (OFrameState) also reads, after the send, the
+    A send's deopt map (ODeoptMap) also reads, after the send, the
     slots of its spilled values: spilled maps each spilled value to its
     slot, and keepFrameOf: makes those slots live at the send.
 "
@@ -76,7 +76,7 @@ OSpillLiveness >> isLive: slot at: aMessageSend [
 
 { #category : #private }
 OSpillLiveness >> keepFrameOf: aMessageSend [
-	aMessageSend frameState valuesDo: [:value |
+	aMessageSend deoptMap valuesDo: [:value |
 		spilled at: value ifPresent: [:slot | current add: slot]]
 ]
 

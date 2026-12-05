@@ -4,13 +4,13 @@
 "
 
 Class {
-	#name : #OFrameStateTest,
+	#name : #ODeoptMapTest,
 	#superclass : #TestCase,
 	#category : #'LMR.Nativizer.OCompiler.Tests'
 }
 
 { #category : #private }
-OFrameStateTest >> depthsOf: aCompiledMethod [
+ODeoptMapTest >> depthsOf: aCompiledMethod [
 	| nativizer points depths |
 	nativizer := self environment newTemplateJIT.
 	nativizer nativize: aCompiledMethod.
@@ -21,7 +21,7 @@ OFrameStateTest >> depthsOf: aCompiledMethod [
 ]
 
 { #category : #private }
-OFrameStateTest >> environment [
+ODeoptMapTest >> environment [
 	^NativizationEnvironment new
 		platform: NativizationPlatform host;
 		addLinker: LookupLinker new;
@@ -29,31 +29,31 @@ OFrameStateTest >> environment [
 ]
 
 { #category : #private }
-OFrameStateTest >> hasFrameState: anInstruction [
-	^anInstruction isMessageSend and: [anInstruction frameState isEmpty not]
+ODeoptMapTest >> hasDeoptMap: anInstruction [
+	^anInstruction isMessageSend and: [anInstruction deoptMap isEmpty not]
 ]
 
 { #category : #snippets }
-OFrameStateTest >> keywords: anObject [
+ODeoptMapTest >> keywords: anObject [
 	^anObject foo: anObject bar baz: (anObject quux: 3)
 ]
 
 { #category : #snippets }
-OFrameStateTest >> pending: anObject [
+ODeoptMapTest >> pending: anObject [
 	^anObject foo: anObject size bar: anObject baz
 ]
 
 { #category : #private }
-OFrameStateTest >> statesIn: aBasicBlock [
+ODeoptMapTest >> statesIn: aBasicBlock [
 	| instructions sends |
 	instructions := OrderedCollection new.
 	aBasicBlock instructionsWithSuccessorsDo: [:inst | instructions add: inst].
-	sends := instructions select: [:inst | self hasFrameState: inst].
-	^sends collect: [:send | send frameState]
+	sends := instructions select: [:inst | self hasDeoptMap: inst].
+	^sends collect: [:send | send deoptMap]
 ]
 
 { #category : #private }
-OFrameStateTest >> statesOf: aCompiledMethod [
+ODeoptMapTest >> statesOf: aCompiledMethod [
 	| nativizer |
 	nativizer := OptimizingNativizer new
 		environment: self environment;
@@ -64,7 +64,7 @@ OFrameStateTest >> statesOf: aCompiledMethod [
 ]
 
 { #category : #snippets }
-OFrameStateTest >> temporaries: anObject [
+ODeoptMapTest >> temporaries: anObject [
 	| first second |
 	first := anObject foo.
 	second := first bar.
@@ -72,13 +72,13 @@ OFrameStateTest >> temporaries: anObject [
 ]
 
 { #category : #tests }
-OFrameStateTest >> testStacksMatchTemplateDepths [
+ODeoptMapTest >> testStacksMatchTemplateDepths [
 	#(#keywords: #temporaries:) do: [:selector |
 		self verifyDepthsOf: self class >> selector]
 ]
 
 { #category : #tests }
-OFrameStateTest >> testStatesKeepValuesAlive [
+ODeoptMapTest >> testStatesKeepValuesAlive [
 	| linker nativizer states baz |
 	linker := CompositeMessageLinker new
 		add: InlineMessageLinker new;
@@ -96,7 +96,7 @@ OFrameStateTest >> testStatesKeepValuesAlive [
 ]
 
 { #category : #private }
-OFrameStateTest >> verifyDepthsOf: aCompiledMethod [
+ODeoptMapTest >> verifyDepthsOf: aCompiledMethod [
 	| depths base |
 	depths := self depthsOf: aCompiledMethod.
 	base := aCompiledMethod tempCount + 2.
