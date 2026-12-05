@@ -398,7 +398,7 @@ OptimizingRegisterAllocator >> preallocateImplicitVariables [
 		inst isLoadImplicit ifFalse: [^self].
 		range := self unifiedLiveRangeOf: inst.
 		register := inst source.
-		register ifNotNil: [allocation at: range put: register]]
+		register ifNotNil: [self assign: register to: range]]
 ]
 
 { #category : #unclassified }
@@ -415,6 +415,7 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 		collect: [:block | usedOut at: block].
 	recalculated := incoming first.
 	used := recalculated select: [:assoc | assoc value isLiveAt: currentBlock].
+	used at: abi regFP put: (recalculated at: abi regFP).
 	free := OrderedCollection new: 10.
 	free
 		add: abi regS;

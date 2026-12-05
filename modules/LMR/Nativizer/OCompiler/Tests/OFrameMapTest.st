@@ -60,6 +60,11 @@ OFrameMapTest >> keepsReceiver: anObject [
 	^nil
 ]
 
+{ #category : #snippets }
+OFrameMapTest >> loopsForever [
+	[true] whileTrue: [self foo]
+]
+
 { #category : #private }
 OFrameMapTest >> map: selector of: nativizer [
 	| code site |
@@ -143,6 +148,14 @@ OFrameMapTest >> testDeadSpills [
 	self
 		assert: spills > 0;
 		assert: live equals: {FrameMap objectSlot}
+]
+
+{ #category : #tests }
+OFrameMapTest >> testEndlessLoopSavesSelf [
+	| nativizer map |
+	nativizer := self nativizerFor: OFrameMapTest >> #loopsForever.
+	map := self map: #foo of: nativizer.
+	self assert: map size equals: 3
 ]
 
 { #category : #tests }
