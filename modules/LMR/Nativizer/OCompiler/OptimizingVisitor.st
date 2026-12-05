@@ -32,8 +32,7 @@ OptimizingVisitor class >> new [
 OptimizingVisitor >> argument: aNode of: aMessageNode [
 	| value |
 	value := aNode acceptVisitor: self.
-	(aMessageNode isInlined or: [aMessageNode isOptimized])
-		ifFalse: [stack add: value].
+	(self pushes: aNode of: aMessageNode) ifTrue: [stack add: value].
 	^value
 ]
 
@@ -55,6 +54,7 @@ OptimizingVisitor >> buildDeoptMapOf: aMessageSend at: aMessageNode [
 	| pending |
 	pending := stack copy.
 	(self keepsReceiverOf: aMessageNode) ifTrue: [pending add: aMessageSend receiver].
+	(self pushesLoopLimitOf: aMessageNode) ifTrue: [pending add: aMessageSend arguments first].
 	self buildDeoptMapOf: aMessageSend at: aMessageNode stack: pending environment: environment
 ]
 
@@ -193,9 +193,20 @@ OptimizingVisitor >> keepsReceiverOf: aMessageNode [
 ]
 
 { #category : #private }
+OptimizingVisitor >> pushes: aNode of: aMessageNode [
+	(aMessageNode isInlined or: [aMessageNode isOptimized]) ifFalse: [^true].
+	^(self pushesLoopLimitOf: aMessageNode) and: [aNode == aMessageNode arguments first]
+]
+
+{ #category : #private }
+OptimizingVisitor >> pushesLoopLimitOf: aMessageNode [
+	^aMessageNode isInlinedLoop and: [aMessageNode selector == #to:do:]
+]
+
+{ #category : #private }
 OptimizingVisitor >> pushesReceiverOf: aMessageNode [
 	aMessageNode isCascadeMessage ifTrue: [^false].
-	aMessageNode isInlined ifTrue: [^false].
+	aMessageNode isInlined ifTrue: [^aMessageNode selector == #timesRepeat:].
 	aMessageNode isOptimized ifTrue: [^true].
 	^(self isSelfSend: aMessageNode) not and: [aMessageNode arguments notEmpty]
 ]

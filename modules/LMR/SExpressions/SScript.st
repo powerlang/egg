@@ -50,6 +50,19 @@ SScript >> nodesDo: aBlock [
 	statements do: [:statement | statement nodesDo: aBlock]
 ]
 
+{ #category : #private }
+SScript >> number: aNode in: ids from: anInteger [
+	(self hasSendId: aNode) ifFalse: [^anInteger].
+	ids at: aNode put: anInteger.
+	^anInteger + (self numberOfIdsOf: aNode)
+]
+
+{ #category : #private }
+SScript >> numberOfIdsOf: aNode [
+	"an inlined loop also needs ids for the test and step sends of its fallbacks"
+	^aNode isInlinedLoop ifTrue: [3] ifFalse: [1]
+]
+
 { #category : #accessing }
 SScript >> optimizedCode: anObject [
 	^ self compiledCode optimizedCode: anObject
@@ -64,11 +77,11 @@ SScript >> printOn: aStream indent: anInteger [
 
 { #category : #enumerating }
 SScript >> sendIds [
-	| ids |
+	| ids next |
 	ids := IdentityDictionary new.
-	self nodesDo: [:node |
-		(self hasSendId: node) ifTrue: [ids at: node put: ids size + 1]].
-	ids at: self put: ids size + 1.
+	next := 1.
+	self nodesDo: [:node | next := self number: node in: ids from: next].
+	ids at: self put: next.
 	^ids
 ]
 

@@ -165,6 +165,14 @@ ODeoptMapTest >> testInlinedSendsHaveMaps [
 ]
 
 { #category : #tests }
+ODeoptMapTest >> testLoopMapsHoldCounter [
+	| maps bar |
+	maps := self mapsOf: self class >> #loops:.
+	bar := maps detect: [:map | map send selector == #bar].
+	self assert: bar frame stack last isBlockParameter
+]
+
+{ #category : #tests }
 ODeoptMapTest >> testLoopTemporaries [
 	| maps foo |
 	maps := self mapsOf: self class >> #loops:.
@@ -212,7 +220,7 @@ ODeoptMapTest >> testReceiverAndArguments [
 
 { #category : #tests }
 ODeoptMapTest >> testStacksMatchTemplateDepths [
-	#(#binary: #cascade: #keywords: #temporaries:) do: [:selector |
+	#(#binary: #cascade: #keywords: #loops: #temporaries:) do: [:selector |
 		self verifyDepthsOf: self class >> selector]
 ]
 

@@ -94,6 +94,11 @@ SMessage >> isInlined [
 	^ inlined
 ]
 
+{ #category : #testing }
+SMessage >> isInlinedLoop [
+	^self isInlined and: [#(#timesRepeat: #to:do:) includes: selector]
+]
+
 { #category : #printing }
 SMessage >> isMessage [
 	^true

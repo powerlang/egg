@@ -60,6 +60,12 @@ ODeoptFrame >> at: anInteger put: anInstruction [
 ]
 
 { #category : #accessing }
+ODeoptFrame >> environment [
+	method hasEnvironment ifFalse: [^nil].
+	^values at: self localCount
+]
+
+{ #category : #accessing }
 ODeoptFrame >> localCount [
 	| count |
 	count := 1 + self argumentCount + method tempCount.

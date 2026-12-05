@@ -126,6 +126,15 @@ ODeoptMap >> clearTemporaryAt: anInteger [
 	frame at: index put: nil
 ]
 
+{ #category : #copying }
+ODeoptMap >> copyAt: anInteger [
+	| frame copy |
+	frame := self frame.
+	copy := ODeoptMap on: self method at: anInteger.
+	copy stack: frame stack environment: frame environment.
+	^copy
+]
+
 { #category : #accessing }
 ODeoptMap >> frame [
 	^frames first

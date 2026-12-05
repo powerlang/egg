@@ -126,11 +126,31 @@ TemplateJIT >> bindSiteFor: aSymbol [
 ]
 
 { #category : #'resume points' }
-TemplateJIT >> buildResumePointOf: anSMessage [
-	| id point |
+TemplateJIT >> buildLoopStepResumePointOf: anSMessage depth: depth [
+	| id |
 	id := sendIds at: anSMessage ifAbsent: [^self].
-	point := ResumePoint new id: id pc: assembler currentAddress depth: stackCount.
+	self buildResumePointAt: id + 2 depth: depth
+]
+
+{ #category : #'resume points' }
+TemplateJIT >> buildLoopTestResumePointOf: anSMessage depth: depth [
+	| id |
+	id := sendIds at: anSMessage ifAbsent: [^self].
+	self buildResumePointAt: id + 1 depth: depth
+]
+
+{ #category : #'resume points' }
+TemplateJIT >> buildResumePointAt: anInteger depth: depth [
+	| point |
+	point := ResumePoint new id: anInteger pc: assembler currentAddress depth: depth.
 	resumePoints add: point
+]
+
+{ #category : #'resume points' }
+TemplateJIT >> buildResumePointOf: anSMessage [
+	| id |
+	id := sendIds at: anSMessage ifAbsent: [^self].
+	self buildResumePointAt: id depth: stackCount
 ]
 
 { #category : #services }
@@ -891,6 +911,11 @@ TemplateJIT >> temporaryInStackAt: index [
 	| slot |
 	slot := self stackIndexOfTemporary: index.
 	^assembler loadRwithFPindex: slot
+]
+
+{ #category : #accessing }
+TemplateJIT >> stackCount [
+	^stackCount
 ]
 
 { #category : #services }

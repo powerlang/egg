@@ -319,7 +319,7 @@ InlinedMessageNativizer >> inlineRepeat [
 
 { #category : #nativizing }
 InlinedMessageNativizer >> inlineTimesRepeat [
-	| head block continue nonInteger nonDecrementable current |
+	| head block continue nonInteger nonDecrementable current depth |
 	head := assembler newLabel.
 	block := assembler newLabel.
 	continue := assembler newLabel.
@@ -327,6 +327,7 @@ InlinedMessageNativizer >> inlineTimesRepeat [
 	nonDecrementable := assembler newLabel.
 	message receiver acceptVisitor: nativizer.
 	current := nativizer pushR.
+	depth := nativizer stackCount.
 	assembler
 		alignTo: 16;
 		@ head;
@@ -353,12 +354,15 @@ InlinedMessageNativizer >> inlineTimesRepeat [
 				pushSmallInteger: 1.
 			nativizer
 				emitSend: #-;
+				buildLoopStepResumePointOf: message depth: depth;
 				storeRInStack: current.
 			assembler jumpTo: head ];
 		addFallback: [ assembler
 				@ nonInteger;
 				pushSmallInteger: 0.
-			nativizer emitSend: #>.
+			nativizer
+				emitSend: #>;
+				buildLoopTestResumePointOf: message depth: depth.
 			assembler
 				compareRwithTrue;
 				jumpIfEqualTo: block;
@@ -434,7 +438,7 @@ InlinedMessageNativizer >> inlineToByDo [
 
 { #category : #nativizing }
 InlinedMessageNativizer >> inlineToDo [
-	| head block continue nonInteger nonIncrementable overflow current limit |
+	| head block continue nonInteger nonIncrementable overflow current limit depth |
 	head := assembler newLabel.
 	block := assembler newLabel.
 	continue := assembler newLabel.
@@ -446,6 +450,7 @@ InlinedMessageNativizer >> inlineToDo [
 	nativizer temporaryInStackAtPut: current.
 	message arguments first acceptVisitor: nativizer.
 	limit := nativizer pushR.
+	depth := nativizer stackCount.
 	assembler loadAwithR.
 	nativizer temporaryInStackAt: current.
 	assembler
@@ -480,13 +485,16 @@ InlinedMessageNativizer >> inlineToDo [
 				pushSmallInteger: 1.
 			nativizer
 				emitSend: #+;
+				buildLoopStepResumePointOf: message depth: depth;
 				temporaryInStackAtPut: current;
 				loadAwithStack: limit.
 			assembler jumpTo: head ];
 		addFallback: [ assembler
 				@ nonInteger;
 				pushA.
-			nativizer emitSend: #<=.
+			nativizer
+				emitSend: #<=;
+				buildLoopTestResumePointOf: message depth: depth.
 			assembler
 				compareRwithTrue;
 				jumpIfEqualTo: block;
