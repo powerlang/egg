@@ -129,7 +129,7 @@ OptimizingVisitor >> initializeEnvironmentFor: aCompiledMethod [
 
 { #category : #private }
 OptimizingVisitor >> inlinedArgument: anInteger [
-	^STemporaryBinding new index: anInteger; environment: -1; yourself
+	^STemporaryBinding new index: anInteger; yourself
 ]
 
 { #category : #unclassified }

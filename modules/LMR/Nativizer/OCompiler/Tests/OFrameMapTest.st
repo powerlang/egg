@@ -92,12 +92,12 @@ OFrameMapTest >> objectSlotsAt: selector of: nativizer [
 
 { #category : #snippets }
 OFrameMapTest >> savesBoth: anObject [
-	| native object |
-	native := anObject _basicULongAt: 1.
-	object := anObject _basicAt: 1.
+	| first second |
+	first := anObject _basicAt: 1.
+	second := anObject _basicAt: 2.
 	anObject foo.
-	object _basicAt: 1 put: native _asObject.
-	^object
+	first _basicAt: 1 put: second.
+	^first
 ]
 
 { #category : #snippets }
@@ -171,8 +171,8 @@ OFrameMapTest >> testSavedRegisters [
 	map := self map: #foo of: nativizer.
 	saved := map copyFrom: map size - 1 to: map size.
 	self
-		assert: (saved includes: FrameMap objectSlot);
-		assert: (saved includes: FrameMap nativeSlot)
+		assert: (saved at: 1) equals: FrameMap objectSlot;
+		assert: (saved at: 2) equals: FrameMap objectSlot
 ]
 
 { #category : #tests }

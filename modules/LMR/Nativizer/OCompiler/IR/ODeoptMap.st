@@ -19,7 +19,8 @@
     holds, in template frame order, the receiver, the arguments, the
     temporaries, the environment if the method has one, and then the operand
     stack. OptimizingVisitor fills the operand stack,
-    OptimizingVariableBinder the receiver and the arguments. A nil value
+    OptimizingVariableBinder the receiver, the arguments and the
+    temporaries whose value is needed after the send. A nil value
     means the slot holds nil. A deopt map is an
     instruction that OptimizingVisitor inserts right after its send; the
     send and the state point to each other (deoptMap and send). Being
@@ -93,6 +94,14 @@ ODeoptMap >> basicPrintString [
 { #category : #testing }
 ODeoptMap >> belongsTo: aCompiledMethod [
 	^method == aCompiledMethod
+]
+
+{ #category : #accessing }
+ODeoptMap >> clearTemporaryAt: anInteger [
+	| index |
+	index := self argumentCount + 1 + anInteger.
+	(values at: index) removeUse: self at: index.
+	values at: index put: nil
 ]
 
 { #category : #testing }
@@ -174,6 +183,23 @@ ODeoptMap >> stack: aCollection environment: anInstruction [
 	values := Array new: count + aCollection size.
 	aCollection withIndexDo: [:value :index | self at: count + index put: value].
 	anInstruction ifNotNil: [self at: count put: anInstruction]
+]
+
+{ #category : #accessing }
+ODeoptMap >> temporaries [
+	| start |
+	start := self argumentCount + 2.
+	^values copyFrom: start to: start + method tempCount - 1
+]
+
+{ #category : #accessing }
+ODeoptMap >> temporaryAt: anInteger [
+	^values at: self argumentCount + 1 + anInteger
+]
+
+{ #category : #accessing }
+ODeoptMap >> temporaryAt: anInteger put: anInstruction [
+	self at: self argumentCount + 1 + anInteger put: anInstruction
 ]
 
 { #category : #testing }

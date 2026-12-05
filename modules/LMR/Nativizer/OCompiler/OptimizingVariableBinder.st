@@ -12,6 +12,7 @@ Class {
 		'dominanceFrontiers',
 		'pendingReads',
 		'pendingParameters',
+		'states',
 		'parameterNames',
 		'abi',
 		'method',
@@ -110,6 +111,39 @@ OptimizingVariableBinder >> bindSiteFor: aString [
 	^OLoadConstant valued: site
 ]
 
+{ #category : #private }
+OptimizingVariableBinder >> bindTemporariesOf: aDeoptMap [
+	1 to: aDeoptMap method tempCount do: [:index | self bindTemporary: index of: aDeoptMap].
+	states add: aDeoptMap -> currentBlock
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> bindTemporary: anInteger of: aDeoptMap [
+	| name value |
+	name := self temporaryName: anInteger.
+	value := self definitionOf: name in: currentBlock.
+	value ifNotNil: [aDeoptMap temporaryAt: anInteger put: value]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> clearDeadTemporaries [
+	states reverseDo: [:association | self clearDeadTemporariesOf: association key]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> clearDeadTemporariesOf: aDeoptMap [
+	1 to: aDeoptMap method tempCount do: [:index | self clearTemporary: index of: aDeoptMap]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> clearTemporary: anInteger of: aDeoptMap [
+	| value |
+	value := aDeoptMap temporaryAt: anInteger.
+	value ifNil: [^self].
+	(value livesAfter: aDeoptMap orOutOf: aDeoptMap basicBlock)
+		ifFalse: [aDeoptMap clearTemporaryAt: anInteger]
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> define: value as: name [
 	self define: value as: name in: currentBlock
@@ -186,7 +220,11 @@ OptimizingVariableBinder >> doBindingFrom: firstBlock [
 	firstBlock reversePostOrderDo: [:block | 
 		currentBlock := block.
 		block firstInstruction acceptVisitor: self].
-	self resolvePendingReads; rewriteParameters
+	self
+		resolvePendingReads;
+		resolvePendingStates;
+		rewriteParameters;
+		clearDeadTemporaries
 ]
 
 { #category : #accessing }
@@ -199,6 +237,7 @@ OptimizingVariableBinder >> initialize [
 	definitions := Dictionary new.
 	pendingReads := OrderedCollection new.
 	pendingParameters := OrderedCollection new.
+	states := OrderedCollection new.
 	parameterNames := IdentityDictionary new
 ]
 
@@ -272,6 +311,7 @@ OptimizingVariableBinder >> isLive: anAssociation [
 	block := anAssociation value.
 	^anAssociation key livesAfter: block orOutOf: block
 ]
+
 
 { #category : #private }
 OptimizingVariableBinder >> parameterOf: name in: block [
@@ -391,11 +431,32 @@ OptimizingVariableBinder >> resolvePendingReads [
 		self redefine: read as: resolved]
 ]
 
+{ #category : #private }
+OptimizingVariableBinder >> resolvePendingStates [
+	states do: [:association |
+		self resolveTemporariesOf: association key before: association value]
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> resolveSelf: aReadVariable [
 	| receiver |
 	receiver := self definitionOf: #self.
 	^aReadVariable replaceAllUsesWith: receiver; dissolve
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> resolveTemporariesOf: aDeoptMap before: aBasicBlock [
+	1 to: aDeoptMap method tempCount do: [:index |
+		self resolveTemporary: index of: aDeoptMap before: aBasicBlock]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> resolveTemporary: anInteger of: aDeoptMap before: aBasicBlock [
+	| name value |
+	(aDeoptMap temporaryAt: anInteger) ifNotNil: [^self].
+	name := self temporaryName: anInteger.
+	value := self definitionOf: name before: aBasicBlock.
+	value ifNotNil: [aDeoptMap temporaryAt: anInteger put: value]
 ]
 
 { #category : #unclassified }
@@ -438,6 +499,13 @@ OptimizingVariableBinder >> store: aWriteVariable intoAssociation: anInstruction
 	aWriteVariable
 		replaceAllUsesWith: aWriteVariable source;
 		dissolveReplacingWith: write
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> temporaryName: anInteger [
+	| binding |
+	binding := STemporaryBinding new index: anInteger.
+	^binding name asSymbol
 ]
 
 { #category : #unclassified }
@@ -487,7 +555,8 @@ OptimizingVariableBinder >> visitMessageSend: aMessageSend [
 	(state belongsTo: method) ifFalse: [^self].
 	self
 		bindReceiverOf: state;
-		bindArgumentsOf: state
+		bindArgumentsOf: state;
+		bindTemporariesOf: state
 ]
 
 { #category : #unclassified }

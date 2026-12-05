@@ -87,7 +87,7 @@ ODeoptMapTest >> temporaries: anObject [
 	| first second |
 	first := anObject foo.
 	second := first bar.
-	^second baz
+	^second baz: first
 ]
 
 { #category : #tests }
@@ -99,6 +99,14 @@ ODeoptMapTest >> testInlinedSendsHaveStates [
 		yourself.
 	sends := self sendsIn: nativizer firstBlock.
 	self assert: (sends conform: [:send | send deoptMap notNil])
+]
+
+{ #category : #tests }
+ODeoptMapTest >> testLoopTemporaries [
+	| states foo |
+	states := self statesOf: self class >> #loops:.
+	foo := states detect: [:state | state send selector == #foo:].
+	self assert: (foo temporaryAt: 1) isBlockParameter
 ]
 
 { #category : #tests }
@@ -143,6 +151,21 @@ ODeoptMapTest >> testStatesKeepValuesAlive [
 	states := self statesIn: nativizer firstBlock.
 	baz := states detect: [:state | state sendId = 3].
 	self assert: baz stack size equals: 2
+]
+
+{ #category : #tests }
+ODeoptMapTest >> testTemporaries [
+	| states foo bar baz |
+	states := self statesOf: self class >> #temporaries:.
+	foo := states first.
+	bar := states at: 2.
+	baz := states last.
+	self
+		assert: states size equals: 3;
+		assert: foo temporaries equals: #(nil nil);
+		assert: bar temporaries first selector equals: #foo;
+		assert: bar temporaries last equals: nil;
+		assert: baz temporaries equals: #(nil nil)
 ]
 
 { #category : #private }
