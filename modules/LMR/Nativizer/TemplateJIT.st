@@ -577,7 +577,10 @@ TemplateJIT >> instanceVarAt: index put: value [
 
 { #category : #services }
 TemplateJIT >> instantiateClosure: anSBlock [
-	self loadLiteralAt: anSBlock index; emitSend: #newClosure
+	self
+		loadLiteralAt: anSBlock index;
+		emitSend: #newClosure;
+		buildResumePointOf: anSBlock
 ]
 
 { #category : #services }

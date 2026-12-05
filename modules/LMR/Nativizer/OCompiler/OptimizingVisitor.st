@@ -83,6 +83,7 @@ OptimizingVisitor >> closureFor: aBlockNode [
 	| block closure variables slot |
 	block := self constant: aBlockNode compiledCode.
 	closure := self send: #newClosure to: block with: #().
+	self buildDeoptMapOf: closure at: aBlockNode stack: stack environment: environment.
 	variables := aBlockNode capturedVariables readStream.
 	slot := Closure instSize.
 	[variables atEnd] whileFalse: [

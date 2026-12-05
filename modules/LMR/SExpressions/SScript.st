@@ -33,6 +33,12 @@ SScript >> compiledCode: anObject [
 	compiledCode := anObject
 ]
 
+{ #category : #private }
+SScript >> hasSendId: aNode [
+	(aNode isMessage or: [aNode isCascadeMessage]) ifTrue: [^true].
+	^aNode isBlock and: [aNode isInlined not]
+]
+
 { #category : #printing }
 SScript >> initialize [
 	statements := #()
@@ -61,8 +67,7 @@ SScript >> sendIds [
 	| ids |
 	ids := IdentityDictionary new.
 	self nodesDo: [:node |
-		(node isMessage or: [node isCascadeMessage])
-			ifTrue: [ids at: node put: ids size + 1]].
+		(self hasSendId: node) ifTrue: [ids at: node put: ids size + 1]].
 	ids at: self put: ids size + 1.
 	^ids
 ]

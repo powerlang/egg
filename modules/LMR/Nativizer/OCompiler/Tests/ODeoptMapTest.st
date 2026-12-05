@@ -103,6 +103,19 @@ ODeoptMapTest >> temporaries: anObject [
 ]
 
 { #category : #tests }
+ODeoptMapTest >> testClosureCreationHasMap [
+	| method maps creation depths known |
+	method := self class >> #captures:.
+	maps := self mapsOf: method.
+	creation := maps detect: [:map | map send selector == #newClosure].
+	depths := self depthsOf: method.
+	known := depths includesKey: creation sendId.
+	self
+		assert: creation sendId equals: 2;
+		assert: known
+]
+
+{ #category : #tests }
 ODeoptMapTest >> testEnvironmentAllocationHasMap [
 	| method last maps allocation depths known |
 	method := self class >> #captures:.
