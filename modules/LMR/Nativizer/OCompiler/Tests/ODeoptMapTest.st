@@ -51,6 +51,11 @@ ODeoptMapTest >> loops: anObject [
 ]
 
 { #category : #snippets }
+ODeoptMapTest >> maxOf: anInteger [
+	^3 max: anInteger
+]
+
+{ #category : #snippets }
 ODeoptMapTest >> pending: anObject [
 	^anObject foo: anObject size bar: anObject baz
 ]
@@ -91,6 +96,29 @@ ODeoptMapTest >> temporaries: anObject [
 ]
 
 { #category : #tests }
+ODeoptMapTest >> testInlinedMapsHaveCallers [
+	| nativizer maps inner frames outer |
+	nativizer := OptimizingNativizer new
+		environment: self environment;
+		method: self class >> #maxOf:;
+		yourself.
+	nativizer
+		decompose;
+		inferTypes;
+		inlineExactSends.
+	maps := self statesIn: nativizer firstBlock.
+	inner := maps detect: [:map | map method selector == #max:].
+	frames := inner frames.
+	outer := frames last.
+	self
+		assert: frames size equals: 2;
+		assert: frames first sendId equals: 2;
+		assert: outer method selector equals: #maxOf:;
+		assert: outer sendId equals: 1;
+		assert: outer receiver name equals: #self
+]
+
+{ #category : #tests }
 ODeoptMapTest >> testInlinedSendsHaveStates [
 	| nativizer sends |
 	nativizer := OptimizingNativizer new
@@ -116,9 +144,9 @@ ODeoptMapTest >> testReceiverAndArguments [
 	self deny: states isEmpty.
 	states do: [:state |
 		self
-			assert: state receiver name equals: #self;
-			assert: state arguments size equals: 1;
-			assert: state arguments first name equals: #arg1]
+			assert: state frame receiver name equals: #self;
+			assert: state frame arguments size equals: 1;
+			assert: state frame arguments first name equals: #arg1]
 ]
 
 { #category : #tests }
@@ -150,7 +178,7 @@ ODeoptMapTest >> testStatesKeepValuesAlive [
 	nativizer nativize.
 	states := self statesIn: nativizer firstBlock.
 	baz := states detect: [:state | state sendId = 3].
-	self assert: baz stack size equals: 2
+	self assert: baz frame stack size equals: 2
 ]
 
 { #category : #tests }
@@ -162,10 +190,10 @@ ODeoptMapTest >> testTemporaries [
 	baz := states last.
 	self
 		assert: states size equals: 3;
-		assert: foo temporaries equals: #(nil nil);
-		assert: bar temporaries first selector equals: #foo;
-		assert: bar temporaries last equals: nil;
-		assert: baz temporaries equals: #(nil nil)
+		assert: foo frame temporaries equals: #(nil nil);
+		assert: bar frame temporaries first selector equals: #foo;
+		assert: bar frame temporaries last equals: nil;
+		assert: baz frame temporaries equals: #(nil nil)
 ]
 
 { #category : #private }
@@ -175,5 +203,5 @@ ODeoptMapTest >> verifyDepthsOf: aCompiledMethod [
 	base := aCompiledMethod tempCount + 2.
 	(self statesOf: aCompiledMethod) do: [:state | | depth |
 		depth := depths at: state sendId.
-		self assert: state stack size + base equals: depth]
+		self assert: state frame stack size + base equals: depth]
 ]
