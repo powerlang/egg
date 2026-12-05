@@ -110,6 +110,7 @@ OptimizingMethodInliner >> inlineExact: anInstruction in: aBasicBlock [
 	| method initialBlock |
 	method := self exactMethodFor: anInstruction.
 	method ifNil: [^aBasicBlock].
+	anInstruction deoptMap ifNil: [^aBasicBlock].
 	initialBlock := self decomposed: method.
 	(self canInline: initialBlock) ifFalse: [^aBasicBlock].
 	self bindVariablesOf: initialBlock with: anInstruction.
@@ -138,7 +139,6 @@ OptimizingMethodInliner >> inlineMapOf: anInstruction into: aDeoptMap [
 
 { #category : #private }
 OptimizingMethodInliner >> inlineMapsOf: initialBlock into: aDeoptMap [
-	aDeoptMap ifNil: [^self].
 	initialBlock instructionsWithSuccessorsDo: [:inst | self inlineMapOf: inst into: aDeoptMap]
 ]
 
@@ -182,5 +182,6 @@ OptimizingMethodInliner >> selectors [
 OptimizingMethodInliner >> shouldInline: instruction [
 	^instruction isMessageSend
 		and: [instruction isSuper not
-		and: [self selectors includes: instruction selector]]
+		and: [instruction deoptMap notNil
+		and: [self selectors includes: instruction selector]]]
 ]

@@ -219,6 +219,22 @@ ODeoptMapTest >> testReceiverAndArguments [
 ]
 
 { #category : #tests }
+ODeoptMapTest >> testSendsWithoutMapsAreNotInlined [
+	| nativizer before max after |
+	nativizer := OptimizingNativizer new
+		environment: self environment;
+		method: self class >> #maxOf:;
+		yourself.
+	nativizer decompose; inferTypes.
+	before := self sendsIn: nativizer firstBlock.
+	max := before detect: [:send | send selector == #max:].
+	max dissolveAssociatedDeoptMap.
+	nativizer inlineExactSends.
+	after := self sendsIn: nativizer firstBlock.
+	self assert: (after includes: max)
+]
+
+{ #category : #tests }
 ODeoptMapTest >> testStacksMatchTemplateDepths [
 	#(#binary: #cascade: #keywords: #loops: #temporaries:) do: [:selector |
 		self verifyDepthsOf: self class >> selector]
