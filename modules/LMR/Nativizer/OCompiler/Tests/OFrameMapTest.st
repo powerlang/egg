@@ -134,14 +134,15 @@ OFrameMapTest >> spillsBeforeSend: anObject [
 
 { #category : #tests }
 OFrameMapTest >> testDeadSpills [
-	| nativizer map spills slots |
+	| nativizer map spills slots live |
 	nativizer := self nativizerFor: OFrameMapTest >> #spillsBeforeSend:.
 	map := self map: #foo of: nativizer.
 	spills := nativizer firstBlock activationRecord spills.
 	slots := map copyFrom: 3 to: 2 + spills.
+	live := slots asArray reject: [:each | each = FrameMap deadSlot].
 	self
 		assert: spills > 0;
-		assert: (slots conform: [:each | each = FrameMap deadSlot])
+		assert: live equals: {FrameMap objectSlot}
 ]
 
 { #category : #tests }

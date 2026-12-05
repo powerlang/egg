@@ -18,7 +18,9 @@
     (SScript>>sendIds), which also names its template ResumePoint. values
     holds, in template frame order, the receiver, the arguments, the
     temporaries, the environment if the method has one, and then the operand
-    stack. A nil value means the slot holds nil. A deopt map is an
+    stack. OptimizingVisitor fills the operand stack,
+    OptimizingVariableBinder the receiver and the arguments. A nil value
+    means the slot holds nil. A deopt map is an
     instruction that OptimizingVisitor inserts right after its send; the
     send and the state point to each other (deoptMap and send). Being
     in the instruction list, the state is an ordinary later user of its
@@ -55,6 +57,11 @@ ODeoptMap >> argumentCount [
 ]
 
 { #category : #accessing }
+ODeoptMap >> arguments [
+	^values copyFrom: 2 to: self argumentCount + 1
+]
+
+{ #category : #accessing }
 ODeoptMap >> at: anInteger put: anInstruction [
 	values at: anInteger put: anInstruction.
 	anInstruction addUse: self at: anInteger
@@ -84,6 +91,11 @@ ODeoptMap >> basicPrintString [
 ]
 
 { #category : #testing }
+ODeoptMap >> belongsTo: aCompiledMethod [
+	^method == aCompiledMethod
+]
+
+{ #category : #testing }
 ODeoptMap >> hasValue [
 	^false
 ]
@@ -93,6 +105,11 @@ ODeoptMap >> localCount [
 	| count |
 	count := 1 + self argumentCount + method tempCount.
 	^method hasEnvironment ifTrue: [count + 1] ifFalse: [count]
+]
+
+{ #category : #accessing }
+ODeoptMap >> method [
+	^method
 ]
 
 { #category : #accessing }
@@ -123,6 +140,11 @@ ODeoptMap >> printStringUsing: names [
 		self operandsDo: [:value | | name |
 			name := names at: value ifAbsent: ['missing'].
 			s space; nextPutAll: name]]
+]
+
+{ #category : #accessing }
+ODeoptMap >> receiver [
+	^values first
 ]
 
 { #category : #accessing }

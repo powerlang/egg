@@ -85,6 +85,25 @@ OptimizingVariableBinder >> associationFor: name [
 ]
 
 { #category : #private }
+OptimizingVariableBinder >> bindArgument: anInteger of: aDeoptMap [
+	| argument |
+	argument := self definitionOf: ('arg' , anInteger printString) asSymbol.
+	aDeoptMap at: anInteger + 1 put: argument
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> bindArgumentsOf: aDeoptMap [
+	1 to: aDeoptMap argumentCount do: [:index | self bindArgument: index of: aDeoptMap]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> bindReceiverOf: aDeoptMap [
+	| receiver |
+	receiver := self definitionOf: #self.
+	aDeoptMap at: 1 put: receiver
+]
+
+{ #category : #private }
 OptimizingVariableBinder >> bindSiteFor: aString [
 	| site |
 	site := BindSite name: aString asSymbol method: method.
@@ -462,7 +481,13 @@ OptimizingVariableBinder >> visitLoadConstant: aLoadImplicit [
 
 { #category : #unclassified }
 OptimizingVariableBinder >> visitMessageSend: aMessageSend [
-	
+	| state |
+	state := aMessageSend deoptMap.
+	state ifNil: [^self].
+	(state belongsTo: method) ifFalse: [^self].
+	self
+		bindReceiverOf: state;
+		bindArgumentsOf: state
 ]
 
 { #category : #unclassified }

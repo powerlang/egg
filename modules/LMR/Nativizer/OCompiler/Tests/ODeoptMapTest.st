@@ -102,6 +102,18 @@ ODeoptMapTest >> testInlinedSendsHaveStates [
 ]
 
 { #category : #tests }
+ODeoptMapTest >> testReceiverAndArguments [
+	| states |
+	states := self statesOf: self class >> #keywords:.
+	self deny: states isEmpty.
+	states do: [:state |
+		self
+			assert: state receiver name equals: #self;
+			assert: state arguments size equals: 1;
+			assert: state arguments first name equals: #arg1]
+]
+
+{ #category : #tests }
 ODeoptMapTest >> testStacksMatchTemplateDepths [
 	#(#binary: #cascade: #keywords: #temporaries:) do: [:selector |
 		self verifyDepthsOf: self class >> selector]
