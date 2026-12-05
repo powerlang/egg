@@ -50,6 +50,25 @@ ODeoptMapTest >> loops: anObject [
 	^anObject baz
 ]
 
+{ #category : #private }
+ODeoptMapTest >> mapsIn: aBasicBlock [
+	| sends noted |
+	sends := self sendsIn: aBasicBlock.
+	noted := sends select: [:send | send deoptMap notNil].
+	^noted collect: [:send | send deoptMap]
+]
+
+{ #category : #private }
+ODeoptMapTest >> mapsOf: aCompiledMethod [
+	| nativizer |
+	nativizer := OptimizingNativizer new
+		environment: self environment;
+		method: aCompiledMethod;
+		yourself.
+	nativizer decompose.
+	^self mapsIn: nativizer firstBlock
+]
+
 { #category : #snippets }
 ODeoptMapTest >> maxOf: anInteger [
 	^3 max: anInteger
@@ -66,25 +85,6 @@ ODeoptMapTest >> sendsIn: aBasicBlock [
 	instructions := OrderedCollection new.
 	aBasicBlock instructionsWithSuccessorsDo: [:inst | instructions add: inst].
 	^instructions select: [:inst | inst isMessageSend]
-]
-
-{ #category : #private }
-ODeoptMapTest >> statesIn: aBasicBlock [
-	| sends noted |
-	sends := self sendsIn: aBasicBlock.
-	noted := sends select: [:send | send deoptMap notNil].
-	^noted collect: [:send | send deoptMap]
-]
-
-{ #category : #private }
-ODeoptMapTest >> statesOf: aCompiledMethod [
-	| nativizer |
-	nativizer := OptimizingNativizer new
-		environment: self environment;
-		method: aCompiledMethod;
-		yourself.
-	nativizer decompose.
-	^self statesIn: nativizer firstBlock
 ]
 
 { #category : #snippets }
@@ -106,7 +106,7 @@ ODeoptMapTest >> testInlinedMapsHaveCallers [
 		decompose;
 		inferTypes;
 		inlineExactSends.
-	maps := self statesIn: nativizer firstBlock.
+	maps := self mapsIn: nativizer firstBlock.
 	inner := maps detect: [:map | map method selector == #max:].
 	frames := inner frames.
 	outer := frames last.
@@ -119,7 +119,7 @@ ODeoptMapTest >> testInlinedMapsHaveCallers [
 ]
 
 { #category : #tests }
-ODeoptMapTest >> testInlinedSendsHaveStates [
+ODeoptMapTest >> testInlinedSendsHaveMaps [
 	| nativizer sends |
 	nativizer := OptimizingNativizer new
 		environment: self environment;
@@ -131,41 +131,23 @@ ODeoptMapTest >> testInlinedSendsHaveStates [
 
 { #category : #tests }
 ODeoptMapTest >> testLoopTemporaries [
-	| states foo |
-	states := self statesOf: self class >> #loops:.
-	foo := states detect: [:state | state send selector == #foo:].
+	| maps foo |
+	maps := self mapsOf: self class >> #loops:.
+	foo := maps detect: [:map | map send selector == #foo:].
 	self assert: (foo temporaryAt: 1) isBlockParameter
 ]
 
 { #category : #tests }
-ODeoptMapTest >> testReceiverAndArguments [
-	| states |
-	states := self statesOf: self class >> #keywords:.
-	self deny: states isEmpty.
-	states do: [:state |
-		self
-			assert: state frame receiver name equals: #self;
-			assert: state frame arguments size equals: 1;
-			assert: state frame arguments first name equals: #arg1]
+ODeoptMapTest >> testMapFollowsSend [
+	| maps |
+	maps := self mapsOf: self class >> #pending:.
+	self deny: maps isEmpty.
+	maps do: [:map | self assert: map prev == map send]
 ]
 
 { #category : #tests }
-ODeoptMapTest >> testStacksMatchTemplateDepths [
-	#(#binary: #cascade: #keywords: #temporaries:) do: [:selector |
-		self verifyDepthsOf: self class >> selector]
-]
-
-{ #category : #tests }
-ODeoptMapTest >> testStateFollowsSend [
-	| states |
-	states := self statesOf: self class >> #pending:.
-	self deny: states isEmpty.
-	states do: [:state | self assert: state prev == state send]
-]
-
-{ #category : #tests }
-ODeoptMapTest >> testStatesKeepValuesAlive [
-	| linker nativizer states baz |
+ODeoptMapTest >> testMapsKeepValuesAlive [
+	| linker nativizer maps baz |
 	linker := CompositeMessageLinker new
 		add: InlineMessageLinker new;
 		add: LookupLinker new;
@@ -176,20 +158,38 @@ ODeoptMapTest >> testStatesKeepValuesAlive [
 		method: self class >> #pending:;
 		yourself.
 	nativizer nativize.
-	states := self statesIn: nativizer firstBlock.
-	baz := states detect: [:state | state sendId = 3].
+	maps := self mapsIn: nativizer firstBlock.
+	baz := maps detect: [:map | map sendId = 3].
 	self assert: baz frame stack size equals: 2
 ]
 
 { #category : #tests }
+ODeoptMapTest >> testReceiverAndArguments [
+	| maps |
+	maps := self mapsOf: self class >> #keywords:.
+	self deny: maps isEmpty.
+	maps do: [:map |
+		self
+			assert: map frame receiver name equals: #self;
+			assert: map frame arguments size equals: 1;
+			assert: map frame arguments first name equals: #arg1]
+]
+
+{ #category : #tests }
+ODeoptMapTest >> testStacksMatchTemplateDepths [
+	#(#binary: #cascade: #keywords: #temporaries:) do: [:selector |
+		self verifyDepthsOf: self class >> selector]
+]
+
+{ #category : #tests }
 ODeoptMapTest >> testTemporaries [
-	| states foo bar baz |
-	states := self statesOf: self class >> #temporaries:.
-	foo := states first.
-	bar := states at: 2.
-	baz := states last.
+	| maps foo bar baz |
+	maps := self mapsOf: self class >> #temporaries:.
+	foo := maps first.
+	bar := maps at: 2.
+	baz := maps last.
 	self
-		assert: states size equals: 3;
+		assert: maps size equals: 3;
 		assert: foo frame temporaries equals: #(nil nil);
 		assert: bar frame temporaries first selector equals: #foo;
 		assert: bar frame temporaries last equals: nil;
@@ -198,10 +198,11 @@ ODeoptMapTest >> testTemporaries [
 
 { #category : #private }
 ODeoptMapTest >> verifyDepthsOf: aCompiledMethod [
-	| depths base |
+	| depths base maps |
 	depths := self depthsOf: aCompiledMethod.
 	base := aCompiledMethod tempCount + 2.
-	(self statesOf: aCompiledMethod) do: [:state | | depth |
-		depth := depths at: state sendId.
-		self assert: state frame stack size + base equals: depth]
+	maps := self mapsOf: aCompiledMethod.
+	maps do: [:map | | depth |
+		depth := depths at: map sendId.
+		self assert: map frame stack size + base equals: depth]
 ]

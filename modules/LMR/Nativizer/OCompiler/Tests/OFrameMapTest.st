@@ -154,6 +154,16 @@ OFrameMapTest >> testJoinedSpill [
 ]
 
 { #category : #tests }
+OFrameMapTest >> testMapKeepsValue [
+	| dropped kept before after |
+	dropped := self nativizerFor: OFrameMapTest >> #dropsReceiver:.
+	kept := self nativizerFor: OFrameMapTest >> #keepsReceiver:.
+	before := self objectSlotsAt: #foo of: dropped.
+	after := self objectSlotsAt: #foo: of: kept.
+	self assert: after equals: before + 1
+]
+
+{ #category : #tests }
 OFrameMapTest >> testNativeAcrossSend [
 	| nativizer map |
 	nativizer := self nativizerFor: OFrameMapTest >> #keepsNative:.
@@ -173,14 +183,4 @@ OFrameMapTest >> testSavedRegisters [
 	self
 		assert: (saved at: 1) equals: FrameMap objectSlot;
 		assert: (saved at: 2) equals: FrameMap objectSlot
-]
-
-{ #category : #tests }
-OFrameMapTest >> testStateKeepsValue [
-	| dropped kept before after |
-	dropped := self nativizerFor: OFrameMapTest >> #dropsReceiver:.
-	kept := self nativizerFor: OFrameMapTest >> #keepsReceiver:.
-	before := self objectSlotsAt: #foo of: dropped.
-	after := self objectSlotsAt: #foo: of: kept.
-	self assert: after equals: before + 1
 ]

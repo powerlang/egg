@@ -174,12 +174,12 @@ OptimizingVisitor >> keepsReceiverOf: aMessageNode [
 
 { #category : #private }
 OptimizingVisitor >> noteFrameOf: aMessageSend at: aMessageNode [
-	| pending state |
+	| pending map |
 	pending := stack copy.
 	(self keepsReceiverOf: aMessageNode) ifTrue: [pending add: aMessageSend receiver].
-	state := ODeoptMap on: method at: aMessageSend sendId.
-	state stack: pending environment: environment.
-	aMessageSend deoptMap: state
+	map := ODeoptMap on: method at: aMessageSend sendId.
+	map stack: pending environment: environment.
+	aMessageSend deoptMap: map
 ]
 
 { #category : #private }

@@ -12,7 +12,7 @@ Class {
 		'dominanceFrontiers',
 		'pendingReads',
 		'pendingParameters',
-		'states',
+		'maps',
 		'parameterNames',
 		'abi',
 		'method',
@@ -114,7 +114,7 @@ OptimizingVariableBinder >> bindSiteFor: aString [
 { #category : #private }
 OptimizingVariableBinder >> bindTemporariesOf: aDeoptMap [
 	1 to: aDeoptMap method tempCount do: [:index | self bindTemporary: index of: aDeoptMap].
-	states add: aDeoptMap -> currentBlock
+	maps add: aDeoptMap -> currentBlock
 ]
 
 { #category : #private }
@@ -127,7 +127,7 @@ OptimizingVariableBinder >> bindTemporary: anInteger of: aDeoptMap [
 
 { #category : #private }
 OptimizingVariableBinder >> clearDeadTemporaries [
-	states reverseDo: [:association | self clearDeadTemporariesOf: association key]
+	maps reverseDo: [:association | self clearDeadTemporariesOf: association key]
 ]
 
 { #category : #private }
@@ -222,7 +222,7 @@ OptimizingVariableBinder >> doBindingFrom: firstBlock [
 		block firstInstruction acceptVisitor: self].
 	self
 		resolvePendingReads;
-		resolvePendingStates;
+		resolvePendingMaps;
 		rewriteParameters;
 		clearDeadTemporaries
 ]
@@ -237,7 +237,7 @@ OptimizingVariableBinder >> initialize [
 	definitions := Dictionary new.
 	pendingReads := OrderedCollection new.
 	pendingParameters := OrderedCollection new.
-	states := OrderedCollection new.
+	maps := OrderedCollection new.
 	parameterNames := IdentityDictionary new
 ]
 
@@ -419,6 +419,12 @@ OptimizingVariableBinder >> resolve: aReadVariable asTemporary: binding [
 		ifNotNil: [aReadVariable replaceAllUsesWith: source; dissolve]
 ]
 
+{ #category : #private }
+OptimizingVariableBinder >> resolvePendingMaps [
+	maps do: [:association |
+		self resolveTemporariesOf: association key before: association value]
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> resolvePendingReads [
 	pendingReads do: [:association | | read block source resolved |
@@ -429,12 +435,6 @@ OptimizingVariableBinder >> resolvePendingReads [
 			ifNil: [self resolveUndefined: read]
 			ifNotNil: [read replaceWithCopyOf: source].
 		self redefine: read as: resolved]
-]
-
-{ #category : #private }
-OptimizingVariableBinder >> resolvePendingStates [
-	states do: [:association |
-		self resolveTemporariesOf: association key before: association value]
 ]
 
 { #category : #unclassified }
@@ -549,14 +549,14 @@ OptimizingVariableBinder >> visitLoadConstant: aLoadImplicit [
 
 { #category : #unclassified }
 OptimizingVariableBinder >> visitMessageSend: aMessageSend [
-	| state |
-	state := aMessageSend deoptMap.
-	state ifNil: [^self].
-	(state belongsTo: method) ifFalse: [^self].
+	| map |
+	map := aMessageSend deoptMap.
+	map ifNil: [^self].
+	(map belongsTo: method) ifFalse: [^self].
 	self
-		bindReceiverOf: state;
-		bindArgumentsOf: state;
-		bindTemporariesOf: state
+		bindReceiverOf: map;
+		bindArgumentsOf: map;
+		bindTemporariesOf: map
 ]
 
 { #category : #unclassified }
