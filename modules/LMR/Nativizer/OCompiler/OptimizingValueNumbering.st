@@ -255,6 +255,10 @@ OptimizingValueNumbering >> visitBranch: branch [
 ]
 
 { #category : #unclassified }
+OptimizingValueNumbering >> visitDeoptMap: instruction [
+]
+
+{ #category : #unclassified }
 OptimizingValueNumbering >> visitJump: aJumpInstruction [
 	
 ]

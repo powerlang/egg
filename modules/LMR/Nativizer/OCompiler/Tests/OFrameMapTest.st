@@ -60,12 +60,17 @@ OFrameMapTest >> keepsReceiver: anObject [
 	^nil
 ]
 
+{ #category : #snippets }
+OFrameMapTest >> loopsForever [
+	[true] whileTrue: [self foo]
+]
+
 { #category : #private }
 OFrameMapTest >> map: selector of: nativizer [
 	| code site |
 	code := nativizer nativize.
 	site := code sendSites detect: [:each | each selector == selector].
-	^site frameMap
+	^site frameMap kinds
 ]
 
 { #category : #private }
@@ -92,12 +97,12 @@ OFrameMapTest >> objectSlotsAt: selector of: nativizer [
 
 { #category : #snippets }
 OFrameMapTest >> savesBoth: anObject [
-	| native object |
-	native := anObject _basicULongAt: 1.
-	object := anObject _basicAt: 1.
+	| first second |
+	first := anObject _basicAt: 1.
+	second := anObject _basicAt: 2.
 	anObject foo.
-	object _basicAt: 1 put: native _asObject.
-	^object
+	first _basicAt: 1 put: second.
+	^first
 ]
 
 { #category : #snippets }
@@ -134,14 +139,23 @@ OFrameMapTest >> spillsBeforeSend: anObject [
 
 { #category : #tests }
 OFrameMapTest >> testDeadSpills [
-	| nativizer map spills slots |
+	| nativizer map spills slots live |
 	nativizer := self nativizerFor: OFrameMapTest >> #spillsBeforeSend:.
 	map := self map: #foo of: nativizer.
 	spills := nativizer firstBlock activationRecord spills.
 	slots := map copyFrom: 3 to: 2 + spills.
+	live := slots asArray reject: [:each | each = FrameMap deadSlot].
 	self
 		assert: spills > 0;
-		assert: (slots conform: [:each | each = FrameMap deadSlot])
+		assert: live equals: {FrameMap objectSlot}
+]
+
+{ #category : #tests }
+OFrameMapTest >> testEndlessLoopSavesSelf [
+	| nativizer map |
+	nativizer := self nativizerFor: OFrameMapTest >> #loopsForever.
+	map := self map: #foo of: nativizer.
+	self assert: map size equals: 3
 ]
 
 { #category : #tests }
@@ -150,6 +164,16 @@ OFrameMapTest >> testJoinedSpill [
 	nativizer := self nativizerFor: OFrameMapTest >> #joins:with:.
 	map := self map: #foo of: nativizer.
 	self assert: (map at: 3) equals: FrameMap objectSlot
+]
+
+{ #category : #tests }
+OFrameMapTest >> testMapKeepsValue [
+	| dropped kept before after |
+	dropped := self nativizerFor: OFrameMapTest >> #dropsReceiver:.
+	kept := self nativizerFor: OFrameMapTest >> #keepsReceiver:.
+	before := self objectSlotsAt: #foo of: dropped.
+	after := self objectSlotsAt: #foo: of: kept.
+	self assert: after equals: before + 1
 ]
 
 { #category : #tests }
@@ -170,16 +194,6 @@ OFrameMapTest >> testSavedRegisters [
 	map := self map: #foo of: nativizer.
 	saved := map copyFrom: map size - 1 to: map size.
 	self
-		assert: (saved includes: FrameMap objectSlot);
-		assert: (saved includes: FrameMap nativeSlot)
-]
-
-{ #category : #tests }
-OFrameMapTest >> testStateKeepsValue [
-	| dropped kept before after |
-	dropped := self nativizerFor: OFrameMapTest >> #dropsReceiver:.
-	kept := self nativizerFor: OFrameMapTest >> #keepsReceiver:.
-	before := self objectSlotsAt: #foo of: dropped.
-	after := self objectSlotsAt: #foo: of: kept.
-	self assert: after equals: before + 1
+		assert: (saved at: 1) equals: FrameMap objectSlot;
+		assert: (saved at: 2) equals: FrameMap objectSlot
 ]

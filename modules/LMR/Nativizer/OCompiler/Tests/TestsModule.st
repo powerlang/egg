@@ -23,7 +23,7 @@ TestsModule >> imports [
 
 { #category : #main }
 TestsModule >> main: anArray [
-	{OAddressRematerializerTest. OAssumptionTest. OBlockInlinerTest. OExactSendTest. OFrameMapTest. OFrameMapperTest. OFrameSegmenterTest. OFrameStateTest. OMarkBitTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeInferenceTest. OTypeTest. OValueNumberingTest. ResumePointsTest} do: [:test | | result |
+	{OAddressRematerializerTest. OAssumptionTest. OBlockInlinerTest. ODeoptMapTest. OExactSendTest. OFrameMapTest. OFrameMapperTest. OFrameSegmenterTest. OMarkBitTest. ORemoveUnusedTest. OSendSequenceTest. OSpillLivenessTest. OTypeInferenceTest. OTypeTest. OValueNumberingTest. ResumePointsTest} do: [:test | | result |
 		result := test buildTestSuite run.
 		Kernel log: test name , ': ' , result printString , String cr]
 ]

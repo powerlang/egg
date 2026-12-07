@@ -33,6 +33,12 @@ SScript >> compiledCode: anObject [
 	compiledCode := anObject
 ]
 
+{ #category : #private }
+SScript >> hasSendId: aNode [
+	(aNode isMessage or: [aNode isCascadeMessage]) ifTrue: [^true].
+	^aNode isBlock and: [aNode isInlined not]
+]
+
 { #category : #printing }
 SScript >> initialize [
 	statements := #()
@@ -42,6 +48,19 @@ SScript >> initialize [
 SScript >> nodesDo: aBlock [
 	aBlock value: self.
 	statements do: [:statement | statement nodesDo: aBlock]
+]
+
+{ #category : #private }
+SScript >> number: aNode in: ids from: anInteger [
+	(self hasSendId: aNode) ifFalse: [^anInteger].
+	ids at: aNode put: anInteger.
+	^anInteger + (self numberOfIdsOf: aNode)
+]
+
+{ #category : #private }
+SScript >> numberOfIdsOf: aNode [
+	"an inlined loop also needs ids for the test and step sends of its fallbacks"
+	^aNode isInlinedLoop ifTrue: [3] ifFalse: [1]
 ]
 
 { #category : #accessing }
@@ -58,11 +77,11 @@ SScript >> printOn: aStream indent: anInteger [
 
 { #category : #enumerating }
 SScript >> sendIds [
-	| ids |
+	| ids next |
 	ids := IdentityDictionary new.
-	self nodesDo: [:node |
-		(node isMessage or: [node isCascadeMessage])
-			ifTrue: [ids at: node put: ids size + 1]].
+	next := 1.
+	self nodesDo: [:node | next := self number: node in: ids from: next].
+	ids at: self put: next.
 	^ids
 ]
 

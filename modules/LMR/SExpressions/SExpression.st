@@ -35,6 +35,11 @@ SExpression >> isIdentifier [
 ]
 
 { #category : #testing }
+SExpression >> isInlinedLoop [
+	^false
+]
+
+{ #category : #testing }
 SExpression >> isInstVar [
 	^false
 ]

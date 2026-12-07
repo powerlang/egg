@@ -12,6 +12,7 @@ Class {
 		'dominanceFrontiers',
 		'pendingReads',
 		'pendingParameters',
+		'maps',
 		'parameterNames',
 		'abi',
 		'method',
@@ -85,10 +86,62 @@ OptimizingVariableBinder >> associationFor: name [
 ]
 
 { #category : #private }
+OptimizingVariableBinder >> bindArgument: anInteger of: aDeoptMap [
+	| argument |
+	argument := self definitionOf: ('arg' , anInteger printString) asSymbol.
+	aDeoptMap at: anInteger + 1 put: argument
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> bindArgumentsOf: aDeoptMap [
+	1 to: aDeoptMap argumentCount do: [:index | self bindArgument: index of: aDeoptMap]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> bindReceiverOf: aDeoptMap [
+	| receiver |
+	receiver := self definitionOf: #self.
+	aDeoptMap at: 1 put: receiver
+]
+
+{ #category : #private }
 OptimizingVariableBinder >> bindSiteFor: aString [
 	| site |
 	site := BindSite name: aString asSymbol method: method.
 	^OLoadConstant valued: site
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> bindTemporariesOf: aDeoptMap [
+	1 to: aDeoptMap method tempCount do: [:index | self bindTemporary: index of: aDeoptMap].
+	maps add: aDeoptMap -> currentBlock
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> bindTemporary: anInteger of: aDeoptMap [
+	| name value |
+	name := self temporaryName: anInteger.
+	value := self definitionOf: name in: currentBlock.
+	value ifNotNil: [aDeoptMap temporaryAt: anInteger put: value]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> clearDeadTemporaries [
+	maps reverseDo: [:association | self clearDeadTemporariesOf: association key]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> clearDeadTemporariesOf: aDeoptMap [
+	1 to: aDeoptMap method tempCount do: [:index | self clearTemporary: index of: aDeoptMap]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> clearTemporary: anInteger of: aDeoptMap [
+	| value |
+	value := aDeoptMap temporaryAt: anInteger.
+	value ifNil: [^self].
+	(value livesAfter: aDeoptMap orOutOf: aDeoptMap basicBlock)
+		ifFalse: [aDeoptMap clearTemporaryAt: anInteger]
 ]
 
 { #category : #unclassified }
@@ -167,7 +220,11 @@ OptimizingVariableBinder >> doBindingFrom: firstBlock [
 	firstBlock reversePostOrderDo: [:block | 
 		currentBlock := block.
 		block firstInstruction acceptVisitor: self].
-	self resolvePendingReads; rewriteParameters
+	self
+		resolvePendingReads;
+		resolvePendingMaps;
+		rewriteParameters;
+		clearDeadTemporaries
 ]
 
 { #category : #accessing }
@@ -180,6 +237,7 @@ OptimizingVariableBinder >> initialize [
 	definitions := Dictionary new.
 	pendingReads := OrderedCollection new.
 	pendingParameters := OrderedCollection new.
+	maps := OrderedCollection new.
 	parameterNames := IdentityDictionary new
 ]
 
@@ -253,6 +311,7 @@ OptimizingVariableBinder >> isLive: anAssociation [
 	block := anAssociation value.
 	^anAssociation key livesAfter: block orOutOf: block
 ]
+
 
 { #category : #private }
 OptimizingVariableBinder >> parameterOf: name in: block [
@@ -360,6 +419,12 @@ OptimizingVariableBinder >> resolve: aReadVariable asTemporary: binding [
 		ifNotNil: [aReadVariable replaceAllUsesWith: source; dissolve]
 ]
 
+{ #category : #private }
+OptimizingVariableBinder >> resolvePendingMaps [
+	maps do: [:association |
+		self resolveTemporariesOf: association key before: association value]
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> resolvePendingReads [
 	pendingReads do: [:association | | read block source resolved |
@@ -377,6 +442,21 @@ OptimizingVariableBinder >> resolveSelf: aReadVariable [
 	| receiver |
 	receiver := self definitionOf: #self.
 	^aReadVariable replaceAllUsesWith: receiver; dissolve
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> resolveTemporariesOf: aDeoptMap before: aBasicBlock [
+	1 to: aDeoptMap method tempCount do: [:index |
+		self resolveTemporary: index of: aDeoptMap before: aBasicBlock]
+]
+
+{ #category : #private }
+OptimizingVariableBinder >> resolveTemporary: anInteger of: aDeoptMap before: aBasicBlock [
+	| name value |
+	(aDeoptMap temporaryAt: anInteger) ifNotNil: [^self].
+	name := self temporaryName: anInteger.
+	value := self definitionOf: name before: aBasicBlock.
+	value ifNotNil: [aDeoptMap temporaryAt: anInteger put: value]
 ]
 
 { #category : #unclassified }
@@ -421,6 +501,13 @@ OptimizingVariableBinder >> store: aWriteVariable intoAssociation: anInstruction
 		dissolveReplacingWith: write
 ]
 
+{ #category : #private }
+OptimizingVariableBinder >> temporaryName: anInteger [
+	| binding |
+	binding := STemporaryBinding new index: anInteger.
+	^binding name asSymbol
+]
+
 { #category : #unclassified }
 OptimizingVariableBinder >> visitBinaryWithConstant: instruction [
 	
@@ -434,6 +521,10 @@ OptimizingVariableBinder >> visitBinaryWithVariable: instruction [
 { #category : #unclassified }
 OptimizingVariableBinder >> visitDefineArgument: instruction [
 	self define: instruction as: instruction name
+]
+
+{ #category : #unclassified }
+OptimizingVariableBinder >> visitDeoptMap: aDeoptMap [
 ]
 
 { #category : #unclassified }
@@ -458,7 +549,14 @@ OptimizingVariableBinder >> visitLoadConstant: aLoadImplicit [
 
 { #category : #unclassified }
 OptimizingVariableBinder >> visitMessageSend: aMessageSend [
-	
+	| map |
+	map := aMessageSend deoptMap.
+	map ifNil: [^self].
+	(map belongsTo: method) ifFalse: [^self].
+	self
+		bindReceiverOf: map;
+		bindArgumentsOf: map;
+		bindTemporariesOf: map
 ]
 
 { #category : #unclassified }

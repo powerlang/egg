@@ -14,9 +14,23 @@ Class {
 
 { #category : #private }
 OptimizingBlockInliner >> bind: value to: closure [
+	self bind: value to: closure in: closure firstBlock
+]
+
+{ #category : #private }
+OptimizingBlockInliner >> bind: value to: closure in: aBasicBlock [
 	closure arguments do: [:binding | | write |
 		write := OWriteVariable binding: binding valued: value.
-		closure firstBlock afterInsert: write]
+		aBasicBlock afterInsert: write]
+]
+
+{ #category : #private }
+OptimizingBlockInliner >> buildLoopDeoptMapOf: aMessageSend at: anInteger from: message in: maps [
+	| map |
+	(self hasLoopResumePoints: message) ifFalse: [^self].
+	map := message deoptMap copyAt: anInteger.
+	aMessageSend sendId: anInteger; deoptMap: map.
+	maps add: map
 ]
 
 { #category : #private }
@@ -41,6 +55,11 @@ OptimizingBlockInliner >> familyOf: selector [
 	(keywords size = 1 and: [#('and:' 'or:') includes: keywords anyone])
 		ifTrue: [^keywords anyone asSymbol].
 	^selector
+]
+
+{ #category : #private }
+OptimizingBlockInliner >> hasLoopResumePoints: message [
+	^#(#to:do: #timesRepeat:) includes: message selector
 ]
 
 { #category : #unclassified }
@@ -188,11 +207,12 @@ OptimizingBlockInliner >> inlineIfTrueifFalse: message in: block [
 
 { #category : #unclassified }
 OptimizingBlockInliner >> inlineInnerBlocksOf: basicBlock [
-	| currentBlock |
-	currentBlock := basicBlock.
-	basicBlock instructionsDo: [:instruction | 
-		(self shouldInline: instruction)
-			ifTrue: [currentBlock := self inline: instruction in: currentBlock]]
+	| message rest |
+	message := basicBlock
+		detect: [:inst | self shouldInline: inst]
+		ifNone: [^self].
+	rest := self inline: message in: basicBlock.
+	self inlineInnerBlocksOf: rest
 ]
 
 { #category : #unclassified }
@@ -210,16 +230,18 @@ OptimizingBlockInliner >> inlineInnerBlocksOf: basicBlock1 and: basicBlock2 and:
 
 { #category : #unclassified }
 OptimizingBlockInliner >> inlineLoop: message in: block from: start to: limit by: step [
-	| closure body last exit header counter test increment next |
+	| closure body last maps exit header counter test increment next |
 	closure := message arguments last.
 	body := closure firstBlock.
 	self inlineInnerBlocksOf: body.
 	last := body lastBlock.
+	maps := self mapsIn: body.
 	exit := block splitAfter: message.
 	header := OBasicBlock new.
 	block endWithJumpTo: header.
 	last endWithJumpTo: header.
 	counter := header newParameter.
+	self bind: counter to: closure in: header.
 	test := step > 0
 		ifTrue: [self send: #<= to: counter with: limit]
 		ifFalse: [self send: #<= to: limit with: counter].
@@ -228,8 +250,11 @@ OptimizingBlockInliner >> inlineLoop: message in: block from: start to: limit by
 	increment := OLoadConstant valued: step.
 	next := self send: #+ to: counter with: increment.
 	last lastInstruction beforeInsert: increment; beforeInsert: next.
+	self
+		buildLoopDeoptMapOf: test at: message sendId + 1 from: message in: maps;
+		buildLoopDeoptMapOf: next at: message sendId + 2 from: message in: maps.
+	(self pushesLoopCounterOf: message) ifTrue: [self stackLoopCounter: counter of: message in: maps].
 	counter addVariable: start from: block; addVariable: next from: last.
-	self bind: counter to: closure.
 	message replaceAllUsesWith: message receiver; dissolve.
 	^exit
 ]
@@ -363,6 +388,15 @@ OptimizingBlockInliner >> insertParameterAt: join of: lastSkipped orNilFrom: blo
 ]
 
 { #category : #private }
+OptimizingBlockInliner >> mapsIn: body [
+	| instructions sends |
+	instructions := OrderedCollection new.
+	body instructionsWithSuccessorsDo: [:inst | instructions add: inst].
+	sends := instructions select: [:inst | inst isMessageSend and: [inst deoptMap notNil]].
+	^sends collect: [:send | send deoptMap]
+]
+
+{ #category : #private }
 OptimizingBlockInliner >> negate: closure [
 	| value not |
 	value := closure lastValue.
@@ -394,6 +428,11 @@ OptimizingBlockInliner >> performInlinerFor: messageSend in: block [
 ]
 
 { #category : #private }
+OptimizingBlockInliner >> pushesLoopCounterOf: message [
+	^message selector == #timesRepeat:
+]
+
+{ #category : #private }
 OptimizingBlockInliner >> send: selector to: receiver with: argument [
 	^OMessageSend receiver: receiver selector: selector arguments: {argument}
 ]
@@ -408,3 +447,10 @@ OptimizingBlockInliner >> shouldInline: anInstruction [
 			and: [(self closuresOf: anInstruction) conform: [:closure | closure isBlockClosure]]]
 ]
 
+{ #category : #private }
+OptimizingBlockInliner >> stackLoopCounter: counter of: message in: maps [
+	| frame index |
+	frame := message deoptMap frame.
+	index := frame localCount + frame stack size.
+	maps do: [:map | map replaceOperand: map frame -> index with: counter]
+]

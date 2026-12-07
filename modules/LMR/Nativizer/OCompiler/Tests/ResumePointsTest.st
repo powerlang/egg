@@ -43,7 +43,7 @@ ResumePointsTest >> testSendIds [
 	ids := (self class >> #sends:) sexpressions sendIds.
 	foo := ids keys detect: [:node | (ids at: node) = 3].
 	self
-		assert: ids size equals: 3;
+		assert: ids size equals: 4;
 		assert: foo selector equals: #foo
 ]
 

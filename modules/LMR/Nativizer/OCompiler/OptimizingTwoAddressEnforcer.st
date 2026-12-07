@@ -113,6 +113,10 @@ OptimizingTwoAddressEnforcer >> visitBinaryWithVariable: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingTwoAddressEnforcer >> visitDeoptMap: instruction [
+]
+
+{ #category : #unclassified }
 OptimizingTwoAddressEnforcer >> visitJump: instruction [
 	
 ]

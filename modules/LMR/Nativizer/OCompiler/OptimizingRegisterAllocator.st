@@ -398,7 +398,7 @@ OptimizingRegisterAllocator >> preallocateImplicitVariables [
 		inst isLoadImplicit ifFalse: [^self].
 		range := self unifiedLiveRangeOf: inst.
 		register := inst source.
-		register ifNotNil: [allocation at: range put: register]]
+		register ifNotNil: [self assign: register to: range]]
 ]
 
 { #category : #unclassified }
@@ -415,6 +415,7 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 		collect: [:block | usedOut at: block].
 	recalculated := incoming first.
 	used := recalculated select: [:assoc | assoc value isLiveAt: currentBlock].
+	used at: abi regFP put: (recalculated at: abi regFP).
 	free := OrderedCollection new: 10.
 	free
 		add: abi regS;
@@ -429,7 +430,9 @@ OptimizingRegisterAllocator >> recalculateRegisterUsage [
 OptimizingRegisterAllocator >> reload: anOperand [
 	| user |
 	user := anOperand instruction.
-	user needsRegister ifTrue: [self insertLoadBefore: user at: nil changing: anOperand]
+	user needsRegister
+		ifTrue: [self insertLoadBefore: user at: nil changing: anOperand]
+		ifFalse: [frameMapper load: user from: locals]
 ]
 
 { #category : #unclassified }
@@ -559,6 +562,11 @@ OptimizingRegisterAllocator >> visitBlockParameter: instruction [
 ]
 
 { #category : #unclassified }
+OptimizingRegisterAllocator >> visitDeoptMap: instruction [
+	instruction operandsDo: [:value | self use: value from: instruction]
+]
+
+{ #category : #unclassified }
 OptimizingRegisterAllocator >> visitJump: instruction [
 	
 ]
@@ -589,8 +597,7 @@ OptimizingRegisterAllocator >> visitMessageSend: instruction [
 		use: instruction receiver
 		from: instruction
 	"instruction arguments
-		do: [:operation | self use: operation from: instruction]".
-	instruction frameState valuesDo: [:value | self use: value from: instruction next]
+		do: [:operation | self use: operation from: instruction]"
 ]
 
 { #category : #unclassified }

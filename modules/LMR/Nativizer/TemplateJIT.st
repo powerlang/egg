@@ -125,6 +125,34 @@ TemplateJIT >> bindSiteFor: aSymbol [
 	^BindSite name: name method: method
 ]
 
+{ #category : #'resume points' }
+TemplateJIT >> buildLoopStepResumePointOf: anSMessage depth: depth [
+	| id |
+	id := sendIds at: anSMessage ifAbsent: [^self].
+	self buildResumePointAt: id + 2 depth: depth
+]
+
+{ #category : #'resume points' }
+TemplateJIT >> buildLoopTestResumePointOf: anSMessage depth: depth [
+	| id |
+	id := sendIds at: anSMessage ifAbsent: [^self].
+	self buildResumePointAt: id + 1 depth: depth
+]
+
+{ #category : #'resume points' }
+TemplateJIT >> buildResumePointAt: anInteger depth: depth [
+	| point |
+	point := ResumePoint new id: anInteger pc: assembler currentAddress depth: depth.
+	resumePoints add: point
+]
+
+{ #category : #'resume points' }
+TemplateJIT >> buildResumePointOf: anSMessage [
+	| id |
+	id := sendIds at: anSMessage ifAbsent: [^self].
+	self buildResumePointAt: id depth: stackCount
+]
+
 { #category : #services }
 TemplateJIT >> loadBindSite: aSymbol [
 	| site index unbound done |
@@ -401,6 +429,19 @@ TemplateJIT >> emitMarshalling: count [
 ]
 
 { #category : #services }
+TemplateJIT >> emitEnvironmentAllocation [
+	assembler
+		pushSmallInteger: method environmentCount;
+		loadRwithM.
+	self
+		emitSend: #newEnvironment:;
+		buildResumePointOf: activeScript.
+	assembler
+		loadEwithR;
+		pushE
+]
+
+{ #category : #services }
 TemplateJIT >> emitEpilogue [
 	method hasBlocks
 		ifTrue: [ assembler restoreCallerEnvironment ].
@@ -477,7 +518,7 @@ TemplateJIT >> emitSend: selector super: aBoolean [
 TemplateJIT >> emitSendOf: anSMessage super: aBoolean [
 	self emitSend: anSMessage selector super: aBoolean.
 	stackCount := stackCount - anSMessage arguments size.
-	self noteResumePointOf: anSMessage
+	self buildResumePointOf: anSMessage
 ]
 
 { #category : #services }
@@ -524,13 +565,7 @@ TemplateJIT >> initializeMethodEnvironment [
 		ifFalse: [ ^ self ].
 	assembler pushE.
 	method hasEnvironment
-		ifTrue: [ assembler
-				pushSmallInteger: method environmentCount;
-				loadRwithM.
-			self emitSend: #newEnvironment:.
-			assembler
-				loadEwithR;
-				pushE ]
+		ifTrue: [ self emitEnvironmentAllocation ]
 		ifFalse: [ assembler pushNil ]
 ]
 
@@ -562,7 +597,10 @@ TemplateJIT >> instanceVarAt: index put: value [
 
 { #category : #services }
 TemplateJIT >> instantiateClosure: anSBlock [
-	self loadLiteralAt: anSBlock index; emitSend: #newClosure
+	self
+		loadLiteralAt: anSBlock index;
+		emitSend: #newClosure;
+		buildResumePointOf: anSBlock
 ]
 
 { #category : #services }
@@ -730,14 +768,6 @@ TemplateJIT >> nilLiteral [
 	assembler loadRwithNil
 ]
 
-{ #category : #'resume points' }
-TemplateJIT >> noteResumePointOf: anSMessage [
-	| id point |
-	id := sendIds at: anSMessage ifAbsent: [^self].
-	point := ResumePoint new id: id pc: assembler currentAddress depth: stackCount.
-	resumePoints add: point
-]
-
 { #category : #services }
 TemplateJIT >> popR [
 	assembler popR.
@@ -881,6 +911,11 @@ TemplateJIT >> temporaryInStackAt: index [
 	| slot |
 	slot := self stackIndexOfTemporary: index.
 	^assembler loadRwithFPindex: slot
+]
+
+{ #category : #accessing }
+TemplateJIT >> stackCount [
+	^stackCount
 ]
 
 { #category : #services }
@@ -1039,7 +1074,7 @@ TemplateJIT >> visitOptimizedMessage: anSMessage [
 		assembler: assembler;
 		nativizer: self.
 	nativizer inlineMessage.
-	self noteResumePointOf: anSMessage
+	self buildResumePointOf: anSMessage
 ]
 
 { #category : #services }

@@ -177,7 +177,7 @@ OBasicBlock >> computeLiveOutInto: liveOut andLiveInInto: liveIn [
 { #category : #unclassified }
 OBasicBlock >> dissolveIfUnreachable [
 	predecessors isEmpty ifFalse: [^self].
-	end lastValue reverseDo: [:instruction | instruction dissolve].
+	self instructionsDo: [:inst | inst dissolve].
 	self parametersDo: [:parameter | parameter dissolve]
 ]
 
@@ -444,7 +444,8 @@ OBasicBlock >> lastInstruction [
 { #category : #unclassified }
 OBasicBlock >> lastValue [
 	| last |
-	last := end lastValue.
+	last := end prev.
+	[last hasValue] whileFalse: [last := last prev].
 	last = self ifFalse: [^last].
 	parameters isEmpty ifFalse: [^parameters last].
 	^predecessors size = 1 ifTrue: [predecessors first lastValue]
