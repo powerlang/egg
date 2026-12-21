@@ -33,6 +33,20 @@ You'll get a pharo vm downloaded and an egg.image
 built with everything you need to create virtual Egg images. These images will be bootstrapped
 dynamically from sources stored in root [modules](../../modules) directory.
 
+## If Building Fails
+
+`make clean` doesn't remove the downloaded Pharo VM, so an old VM can make the build fail.
+To start over from a clean state, delete everything the build generated (the VM, the images and
+Pharo's local caches) and run `make` again:
+
+    $ cd egg/runtime/pharo
+    $ git clean -fdX .
+    $ make
+
+`-X` deletes only files that `.gitignore` ignores, so your sources and new untracked files stay.
+Any work saved only in the image is lost, though, so commit it through Iceberg first. To see what
+would be deleted without deleting anything, run `git clean -ndX .`.
+
 ## Running the code
 
 After running `make`, you can open the `egg.image` with pharo to play with the little system. 
