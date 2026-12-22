@@ -3,3 +3,5 @@ release/*
 build
 runtime/cpp/build-*
 .vscode/settings.json
+*.dylib
+*.so
