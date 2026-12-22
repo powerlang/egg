@@ -37,7 +37,7 @@ DLLibrary >> lastError [
 	address := self dlerror.
 	address = 0 ifTrue: [self error: 'no error message when a dlerror was expected'].
 	cstring := ExternalMemory at: address.
-	String fromMemory: cstring
+	^String fromMemory: cstring
 ]
 
 { #category : #memory }
