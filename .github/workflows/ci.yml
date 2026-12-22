@@ -27,6 +27,10 @@ jobs:
     - name: Fetch at least 2 commits so that Iceberg doesn't break
       run: git fetch --unshallow
 
+    - name: Install unzip (no longer preinstalled on the Windows runner)
+      if: runner.os == 'Windows'
+      run: choco install unzip --yes
+
     - name: Build Egg/Pharo Virtual VM
       run: make -C runtime/pharo
 
